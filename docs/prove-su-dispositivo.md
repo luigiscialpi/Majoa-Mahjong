@@ -69,11 +69,11 @@ Atteso: nessuna perdita di ✨ chiudendo l'app a metà (il costo è già scritto
 ### P9. Scheda Giochi (patch 0203)
 Da fare.
 1. Toccare «Giochi» nella barra: titolo «Giochi», le ✨ a destra, dieci righe con i nomi dell'originale (Memory, Pezzo mancante, Sudoku degli animali, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie, Cerca parole, Unisci i puntini).
-2. Memory e Sudoku hanno i pulsanti «Facile», «Medio» e «Difficile», ognuno con le stelle migliori (☆☆☆ se mai vinto); gli altri otto dicono «In arrivo» e non rispondono al tocco.
+2. Memory, Sudoku e Puzzle scorrevole hanno i pulsanti «Facile», «Medio» e «Difficile», ognuno con le stelle migliori (☆☆☆ se mai vinto); gli altri sette dicono «In arrivo» e non rispondono al tocco.
 3. Toccare «Facile»: si apre Memory 3×4 e le ✨ calano di 1; vincere e tornare indietro: sulla scheda le stelle e le ✨ sono aggiornate.
 4. Con 0 ✨ (documento v4 con `coins` a 0, come in P8) i tre pulsanti sono grigi e non aprono niente; con 1 ✨ si apre.
 5. Cambiare la lingua dalla mappa (IT, EN, FR): titolo e nomi cambiano («Games», «Jeux»).
-Atteso: la scheda resta nella barra anche dopo aver giocato. Automatizzabile: sì (`resource-id` `tab-games`, `games-memory-easy|medium|hard`, `games-sudoku-easy|medium|hard`, `games-<rompicapo>-<difficoltà>-stars`, `games-coins`).
+Atteso: la scheda resta nella barra anche dopo aver giocato. Automatizzabile: sì (`resource-id` `tab-games`, `games-memory-easy|medium|hard`, `games-sudoku-easy|medium|hard`, `games-sliding-easy|medium|hard`, `games-<rompicapo>-<difficoltà>-stars`, `games-coins`).
 
 ### P10. Sudoku degli animali (patch 0207)
 Da fare. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=sudoku&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
@@ -85,6 +85,18 @@ Da fare. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a a
 6. Uscita: con ‹ o con il tasto Indietro di sistema la ✨ torna solo se non si è messo né tolto nessun animale (scegliere una casella o usare l'aiuto non conta); dopo un animale, anche sbagliato, no.
 7. Senza ✨ (documento v4 con `coins` a 0, come in P8) compare l'avviso e nessuna griglia.
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà. Automatizzabile: in gran parte (`resource-id` `sudoku-cell-N`, `sudoku-pick-N`, `sudoku-erase`, `sudoku-errors`, `sudoku-hint`, `sudoku-back`, `sudoku-coins`; per sapere quale animale è giusto serve lo screenshot o l'aiuto).
+
+### P11. Puzzle scorrevole (patch 0211)
+Da fare. È la prova più importante di questa patch: il disegno dei pezzi (ritaglio dell'animale con Skia) non si vede nei test. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=sliding&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
+1. Il costo: all'apertura le ✨ calano di 1 e `majoa.db` lo mostra subito. La cornice è la stessa di Memory (P8).
+2. In alto a sinistra c'è il modello, l'animale intero con la scritta «Il disegno da ricomporre»; sotto la tavola quadrata (al massimo circa 360 dp) con 3×3, 4×4 o 5×5 pezzi, ognuno con il suo numero in un angolo; il pezzo vuoto non ha numero e mostra lo sfondo scuro.
+3. Ogni pezzo mostra la porzione giusta dell'animale: a tavola risolta i pezzi devono ricomporre il disegno senza sbavature né spostamenti rispetto al modello (con una sottile fessura tra un pezzo e l'altro).
+4. Un pezzo accanto al vuoto, in orizzontale o in verticale, scorre nel vuoto; uno lontano non fa niente; a capo riga non conta come accanto. «Mosse» sale a ogni scorrimento.
+5. Aiuto: evidenzia con un bordo il primo pezzo non al suo posto e la casella dove va, con il messaggio «Metti a posto il pezzo N»; il bordo sparisce alla mossa successiva; dopo tre aiuti compare «Non ci sono più aiuti»; con un aiuto usato compare «con aiuto: massimo 2 ★».
+6. Vittoria: dopo circa 0,35 s compare «Bravo!»; le stelle sono 3 fino al 60% dei passi di mescolamento (42, 90 o 156 mosse), 2 fino al 120% (84, 180 o 312), 1 oltre, al massimo 2 con un aiuto; «+2 ✨» solo alla prima vittoria della coppia; `progress.puzzles` ha `sliding:easy` (o `medium`, `hard`).
+7. Uscita: con ‹ o con il tasto Indietro di sistema la ✨ torna solo se non si è mosso nessun pezzo (un tocco inutile o un aiuto non contano).
+8. Senza ✨ (documento v4 con `coins` a 0, come in P8) compare l'avviso e nessuna tavola.
+Atteso: nessuna perdita di ✨ chiudendo l'app a metà. Automatizzabile: in gran parte (`resource-id` `sliding-cell-N`, `sliding-hint`, `sliding-moves`, `sliding-back`, `sliding-coins`, `sliding-note`); i numeri dei pezzi sono testo nell'albero (`uiautomator dump`), quindi chi esegue la prova può leggere la tavola e risolverla con una ricerca in ampiezza (al massimo 31 mosse in 3×3); la correttezza del ritaglio si vede solo con lo screenshot.
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
