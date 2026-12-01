@@ -17,7 +17,7 @@ Pacchetto: `it.luigiscialpi.majoa`. Serve un dispositivo o un emulatore Android 
 
 ### P1. Barra di navigazione in basso (patch 0194)
 Da fare. Su telefono con navigazione a gesti, con tre pulsanti e su emulatore di tablet.
-1. Aprire l'app: la mappa mostra la barra con «Mappa», «Giochi» e «Impostazioni», in questo ordine.
+1. Aprire l'app: la mappa mostra la barra con «Mappa», «Giochi», «Album» e «Impostazioni», in questo ordine.
 2. Toccare «Impostazioni»: si apre senza pulsante Indietro; toccare «Mappa»: si torna.
 3. Guardare lo spazio tra l'ultimo contenuto e la barra, sia nella mappa sia nelle impostazioni: nessuno spazio vuoto in più (la barra prende il margine inferiore, `TabScreen` lo toglie alle schermate).
 4. Avviare un livello: la barra non c'è e la partita è a tutto schermo; uscendo si torna alla mappa con la barra.
@@ -97,6 +97,16 @@ Da fare. È la prova più importante di questa patch: il disegno dei pezzi (rita
 7. Uscita: con ‹ o con il tasto Indietro di sistema la ✨ torna solo se non si è mosso nessun pezzo (un tocco inutile o un aiuto non contano).
 8. Senza ✨ (documento v4 con `coins` a 0, come in P8) compare l'avviso e nessuna tavola.
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà. Automatizzabile: in gran parte (`resource-id` `sliding-cell-N`, `sliding-hint`, `sliding-moves`, `sliding-back`, `sliding-coins`, `sliding-note`); i numeri dei pezzi sono testo nell'albero (`uiautomator dump`), quindi chi esegue la prova può leggere la tavola e risolverla con una ricerca in ampiezza (al massimo 31 mosse in 3×3); la correttezza del ritaglio si vede solo con lo screenshot.
+
+### P12. Scheda Album (patch 0213)
+Da fare. Le finestre «Nuova carta» non ci sono ancora: le carte compaiono in silenzio.
+1. Toccare «Album» nella barra: titolo «Album», il totale «n/111 carte», sei schede (Animali, Dolci, Arte, Scienza, Mare, Fiori) ognuna con il suo conto (per esempio «0/41»), «Animali» scelta all'apertura.
+2. «Animali» mostra cinque categorie (Cani, Gatti, Pappagalli, Pappagallini, Zoo) con 41 carte in tutto; ogni album di tema mostra 14 carte in un'unica griglia. Le carte mancanti sono sagome scure con «???».
+3. Le carte ottenute mostrano il loro disegno su sfondo crema; le tre mascotte (Collie e Shetland tra i cani, la Siamese a pelo lungo tra i gatti) mostrano la loro illustrazione. Il disegno deve entrare nella carta senza sbavature, come la faccia delle tessere nella barra della partita.
+4. Le carte tornano giuste: dopo aver vinto livelli o aperto un'isola (P3) il conto delle schede cresce secondo le formule (una carta ogni 5 stelle dell'isola più i boss per gli album di tema, una ogni 8 stelle per «Animali», più la carta del regalo).
+5. A un album completo compare «Bravo, il tuo album è completo!».
+6. Cambiare la lingua (IT, EN, FR): titolo e nomi delle schede cambiano; la griglia sta nello schermo e scorre in verticale.
+Atteso: l'album si aggiorna tornando sulla scheda dopo aver giocato. Automatizzabile: in gran parte (`resource-id` `tab-album`, `album-tab-<album>`, `album-tab-<album>-count`, `album-total`, `album-count`, `album-card-<id>`, `album-mascot-<id>`); il disegno si vede solo con lo screenshot.
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
