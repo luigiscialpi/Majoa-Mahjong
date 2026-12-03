@@ -108,5 +108,14 @@ Da fare. Le finestre «Nuova carta» non ci sono ancora: le carte compaiono in s
 6. Cambiare la lingua (IT, EN, FR): titolo e nomi delle schede cambiano; la griglia sta nello schermo e scorre in verticale.
 Atteso: l'album si aggiorna tornando sulla scheda dopo aver giocato. Automatizzabile: in gran parte (`resource-id` `tab-album`, `album-tab-<album>`, `album-tab-<album>-count`, `album-total`, `album-count`, `album-card-<id>`, `album-mascot-<id>`); il disegno si vede solo con lo screenshot.
 
+### P13. Finestre «Nuova carta» (patch 0215)
+Da fare.
+1. Vincere un livello che fa superare una soglia dell'album (per «Animali» ogni 8 stelle in tutto, per un'isola di tema ogni 5 stelle dell'isola o un boss vinto): sopra la scheda di vittoria compare «Nuova carta!» con la carta al posto della mascotte, la categoria o l'album (per esempio «Cani» o «Dolci») e il nome sotto; «Evviva!» chiude la finestra e la scheda di vittoria resta.
+2. Con più carte nuove (anche il regalo di un'isola appena aperta) le finestre arrivano una per carta, prima quelle guadagnate giocando e poi quelle dei regali, e ogni «Evviva!» passa alla successiva.
+3. Le mascotte (Collie, Shetland, Siamese a pelo lungo) mostrano la loro illustrazione e il loro nome; i disegni il nome nella lingua attiva.
+4. La carta mostrata è quella che poi si trova nell'Album (P12).
+5. Senza carte nuove non compare niente.
+Atteso: il disegno entra nella carta senza sbavature e le finestre non restano bloccate. Automatizzabile: in parte (`resource-id` `gift-title`, `gift-body`, `gift-ok`, `new-card-mascot`; il disegno si vede solo con lo screenshot).
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
