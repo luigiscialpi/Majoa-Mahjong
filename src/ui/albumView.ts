@@ -1,4 +1,4 @@
-import { ALBUM_CARDS, type AlbumId } from '../domain/album';
+import { ALBUM_CARDS, ALBUM_IDS, type AlbumId } from '../domain/album';
 
 /** Nome di ogni album nel dizionario: gli stessi nomi delle isole (`islandName…`). */
 export const ALBUM_NAME = {
@@ -30,4 +30,14 @@ export function albumSections(album: AlbumId): AlbumSection[] {
     // l'ordine di `ALBUM_CARDS` gira tra le categorie ma dentro ognuna va già nell'ordine del disegno
     cards: ALBUM_CARDS.animals.filter((id) => id.startsWith(category)),
   }));
+}
+
+/** L'album che contiene la carta `cardId`, o `undefined` se non è di nessun album. */
+export function cardAlbum(cardId: string): AlbumId | undefined {
+  return ALBUM_IDS.find((album) => ALBUM_CARDS[album].includes(cardId));
+}
+
+/** Il titolo della categoria di una carta di «Animali» (`cat_dogs`, ...); `null` per le carte degli album di tema. */
+export function cardCategoryTitle(cardId: string): AlbumSection['title'] {
+  return albumSections('animals').find((section) => section.cards.includes(cardId))?.title ?? null;
 }

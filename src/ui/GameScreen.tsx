@@ -47,6 +47,7 @@ import { useTranslation } from '../infrastructure/i18n';
 import type { SkSVG } from '@shopify/react-native-skia';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { useGameAudio } from './useGameAudio';
+import { NewCardQueue } from './NewCardQueue';
 import { getSoundService } from '../infrastructure/audio/soundService';
 
 const REMOVE_MS = 250;
@@ -526,6 +527,7 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
             <OverlayButtons onRestart={onRestart} onExit={onExit} restartLabel={tl('again')} />
           </Overlay>
         ) : null}
+        {session.phase === 'won' && victoryRewards && victoryRewards.cards.length > 0 ? <NewCardQueue cards={victoryRewards.cards} /> : null}
         {session.phase === 'dead' ? (
           <Overlay>
             <Text style={styles.overlayTitle}>{tl('deadTitle')}</Text>

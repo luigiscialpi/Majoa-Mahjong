@@ -50,6 +50,8 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('./svgs', () => ({ useTileSvgs: () => Array.from({ length: 129 }, () => null) }));
 import { BG_PALETTE_COLORS, COLORBLIND_PALETTE, TILE_PALETTE_COLORS } from '../infrastructure/content/appearancePalettes';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
+import { cardArt } from '../infrastructure/content/albumCards';
+import { cardCategoryTitle } from './albumView';
 
 jest.mock('./TileBoard', () => ({
   TileBoard: (props: unknown) => {
@@ -220,6 +222,9 @@ const playPair = (pair: [number, number]) => {
   act(() => { board().onTap(pair[0]); });
   act(() => { board().onTap(pair[1]); });
 };
+
+// A cache fredda (clone pulito) la prima partita simulata supera i 5 s predefiniti
+jest.setTimeout(30_000);
 
 describe('GameScreen', () => {
   test('localizza le etichette di navigazione e quelle per l\'accessibilità', async () => {
@@ -745,6 +750,50 @@ describe('GameScreen: salvataggi', () => {
         await mount(1, 'normal', { progress: newProgress(), islands: [{ id: 'prologue', levelIds: [1], gift: 0 }, { id: 'animals', levelIds: [21], gift: 0 }] });
         expect(screen.queryByTestId('win-teaser')).toBeNull();
       });
+    });
+
+    test('una vittoria che guadagna una carta d\'album mostra «Nuova carta!» sopra la scheda, e chiudendo la finestra la scheda resta', async () => {
+      // 7 stelle nelle altre tre caselle dell'isola: con quelle del livello 1 si arriva a 8, la prima carta di «Animali» (dogs0)
+      let before = newProgress();
+      for (const [id, stars] of [[2, 3], [3, 3], [4, 1]] as const) {
+        before = recordWin(before, { signature: levelSignature(legacyLevels[id - 1]), levelId: id, stars, seconds: 99999, gold: 0, profile: 'normal', noTimePressure: false }).progress;
+      }
+      const islands = [{ id: 'animals', levelIds: [1, 2, 3, 4], gift: 0, album: 'animals' as const }];
+      await mount(1, 'normal', { progress: before, islands });
+      playToEnd();
+      await flush();
+      expect(screen.getByTestId('gift-title').props.children).toBe(locale('it').albNew);
+      expect(screen.getByTestId('gift-body').props.children).toBe(`Cani\n${locale('it').tn[1]}`);
+      expect(texts()).toContain('superato!');
+      press('gift-ok');
+      await flush();
+      expect(screen.queryByTestId('gift-title')).toBeNull();
+      expect(texts()).toContain('superato!');
+    });
+
+    test('la carta del regalo di un\'isola aperta arriva con la sua finestra, dopo il regalo di ✨', async () => {
+      const islands = [
+        { id: 'prologue', levelIds: [1], gift: 0 },
+        { id: 'animals', levelIds: [2], gift: 3, album: 'animals' as const },
+      ];
+      const before = recordWin(newProgress(), { signature: levelSignature(legacyLevels[0]), levelId: 1, stars: 3, seconds: 99999, gold: 0, profile: 'normal', noTimePressure: false }).progress;
+      const { onProgress } = await mount(1, 'normal', { progress: before, islands });
+      playToEnd();
+      await flush();
+      expect(texts()).toContain('Animali è aperta! Regalo: +3 monete');
+      const gifted = onProgress.mock.calls[0][0].giftCards as string[];
+      expect(gifted).toHaveLength(1);
+      const art = cardArt(gifted[0])!;
+      const name = 'design' in art ? locale('it').tn[art.design] : locale('it')[`mc_${art.mascot}` as const];
+      expect(screen.getByTestId('gift-body').props.children).toBe(`${locale('it')[cardCategoryTitle(gifted[0])!]}\n${name}`);
+    });
+
+    test('senza carte nuove non compare nessuna finestra', async () => {
+      await mount(1, 'normal', { progress: newProgress(), islands: [{ id: 'prologue', levelIds: [1], gift: 0 }] });
+      playToEnd();
+      await flush();
+      expect(texts()).toContain('superato!');
+      expect(screen.queryByTestId('gift-title')).toBeNull();
     });
 
     test("aprire un'isola mostra il regalo, una volta sola", async () => {

@@ -5,7 +5,7 @@
  *   - sparkBurst riga 2082: 24 particelle (✨⭐💛) a distanza 150 px, 600-950 ms, ease-out
  * Usata dalla mappa per le isole scoperte e dall'album per le carte.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { MascotMedallion } from './MascotMedallion';
@@ -81,6 +81,8 @@ export type GiftDialogProps = {
   /** Corpo del messaggio (es. «L'Isola degli animali è aperta. +3 monete»). */
   body: string;
   /** Callback quando il giocatore chiude la finestra. */
+  /** Al posto della mascotte o del 🎁: per esempio la carta d'album guadagnata. */
+  art?: ReactNode;
   onClose: () => void;
   /** testID per i test. */
   testID?: string;
@@ -90,7 +92,7 @@ export type GiftDialogProps = {
  * Finestra regalo: appare quando si scopre un'isola o si guadagna una carta album.
  * Suona `win` e lancia 24 scintille all'apertura (come l'originale).
  */
-export function GiftDialog({ title, body, onClose, testID }: GiftDialogProps) {
+export function GiftDialog({ title, body, art, onClose, testID }: GiftDialogProps) {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const mascotUri = useMascotUri(settings.mascot);
@@ -112,7 +114,9 @@ export function GiftDialog({ title, body, onClose, testID }: GiftDialogProps) {
         <View style={styles.card} accessibilityViewIsModal>
           {/* Mascotte o 🎁 */}
           <View style={styles.iconRow}>
-            {mascotUri ? (
+            {art ? (
+              art
+            ) : mascotUri ? (
               <MascotMedallion uri={mascotUri} size={92} testID="gift-mascot" />
             ) : (
               <Text style={styles.giftEmoji} accessibilityLabel="regalo">

@@ -1,5 +1,5 @@
 import { ALBUM_CARDS, ALBUM_IDS } from '../domain/album';
-import { ALBUM_NAME, albumSections } from './albumView';
+import { ALBUM_NAME, albumSections, cardAlbum, cardCategoryTitle } from './albumView';
 
 describe('albumSections', () => {
   test('«Animali» ha cinque categorie nell\'ordine cani, gatti, pappagalli, pappagallini, zoo', () => {
@@ -21,5 +21,25 @@ describe('albumSections', () => {
 
   test('ogni album ha il suo nome', () => {
     expect(ALBUM_NAME).toEqual({ animals: 'islandNameAnimals', sweets: 'islandNameSweets', art: 'islandNameArt', science: 'islandNameScience', sea: 'islandNameSea', flowers: 'islandNameFlowers' });
+  });
+});
+
+describe('da una carta al suo album', () => {
+  test('cardAlbum trova l\'album di ogni carta e non inventa quello di un id sconosciuto', () => {
+    for (const album of ALBUM_IDS) for (const id of ALBUM_CARDS[album]) expect(cardAlbum(id)).toBe(album);
+    expect(cardAlbum('dogs0')).toBe('animals');
+    expect(cardAlbum('sweets13')).toBe('sweets');
+    expect(cardAlbum('dogs10')).toBeUndefined();
+    expect(cardAlbum('nessuna')).toBeUndefined();
+  });
+
+  test('cardCategoryTitle dà la categoria delle carte di «Animali» e niente per gli album di tema', () => {
+    expect(cardCategoryTitle('dogs9')).toBe('cat_dogs');
+    expect(cardCategoryTitle('cats0')).toBe('cat_cats');
+    expect(cardCategoryTitle('parrots5')).toBe('cat_parrots');
+    expect(cardCategoryTitle('budgies4')).toBe('cat_budgies');
+    expect(cardCategoryTitle('zoo11')).toBe('cat_zoo');
+    expect(cardCategoryTitle('sweets0')).toBeNull();
+    expect(cardCategoryTitle('nessuna')).toBeNull();
   });
 });

@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ALBUM_CARDS, ALBUM_IDS, ownedCards, type AlbumId } from '../domain/album';
-import type { MascotId } from '../domain/mascot';
 import type { IslandInfo, Progress } from '../domain/progress';
-import { cardArt } from '../infrastructure/content/albumCards';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { useTranslation } from '../infrastructure/i18n';
 import { ALBUM_NAME, albumSections } from './albumView';
 import { FeltBackground } from './FeltBackground';
-import { useMascotUri } from './mascots';
-import { MiniTile } from './miniTiles';
+import { CardFace } from './CardFace';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
@@ -26,12 +23,6 @@ export type AlbumScreenProps = {
   /** Le isole della campagna: servono a contare le carte guadagnate giocando (`ownedCards`). */
   islands: readonly IslandInfo[];
 };
-
-/** La mascotte di una carta dell'album, nel suo riquadro crema. */
-function MascotArt({ id, width, height, testID }: { id: MascotId; width: number; height: number; testID: string }) {
-  const uri = useMascotUri(id);
-  return uri ? <Image source={{ uri }} style={{ width, height }} resizeMode="contain" testID={testID} /> : null;
-}
 
 /** Album da collezionare: sei album (Animali e le cinque isole di tema), le carte ottenute col loro disegno e le altre come sagome «???». */
 export function AlbumScreen({ progress, islands }: AlbumScreenProps) {
@@ -78,12 +69,10 @@ export function AlbumScreen({ progress, islands }: AlbumScreenProps) {
             <View style={styles.grid}>
               {section.cards.map((id, i) => {
                 const has = owned[album].has(id);
-                const art = has ? cardArt(id) : undefined;
                 const label = t('pzCard', { n: i + 1 });
                 return (
                   <View key={id} style={[styles.card, { width: cardW, height: cardH }, has ? styles.cardOwned : styles.cardLocked]} accessible accessibilityLabel={has ? label : `${label}: ???`} testID={`album-card-${id}`}>
-                    {art && 'design' in art ? <MiniTile slot={art.design} svgs={svgs ?? []} palette={palette} width={cardW} height={cardH} /> : null}
-                    {art && 'mascot' in art ? <MascotArt id={art.mascot} width={cardW} height={cardH} testID={`album-mascot-${id}`} /> : null}
+                    {has ? <CardFace cardId={id} svgs={svgs} palette={palette} width={cardW} height={cardH} mascotTestID={`album-mascot-${id}`} /> : null}
                     {has ? null : <Text style={styles.unknown}>???</Text>}
                   </View>
                 );
