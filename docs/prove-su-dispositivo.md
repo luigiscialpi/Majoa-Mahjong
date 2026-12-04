@@ -69,11 +69,11 @@ Atteso: nessuna perdita di ✨ chiudendo l'app a metà (il costo è già scritto
 ### P9. Scheda Giochi (patch 0203)
 Da fare.
 1. Toccare «Giochi» nella barra: titolo «Giochi», le ✨ a destra, dieci righe con i nomi dell'originale (Memory, Pezzo mancante, Sudoku degli animali, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie, Cerca parole, Unisci i puntini).
-2. Memory, Sudoku e Puzzle scorrevole hanno i pulsanti «Facile», «Medio» e «Difficile», ognuno con le stelle migliori (☆☆☆ se mai vinto); gli altri sette dicono «In arrivo» e non rispondono al tocco.
+2. Memory, Pezzo mancante, Sudoku e Puzzle scorrevole hanno i pulsanti «Facile», «Medio» e «Difficile», ognuno con le stelle migliori (☆☆☆ se mai vinto); gli altri sei dicono «In arrivo» e non rispondono al tocco.
 3. Toccare «Facile»: si apre Memory 3×4 e le ✨ calano di 1; vincere e tornare indietro: sulla scheda le stelle e le ✨ sono aggiornate.
 4. Con 0 ✨ (documento v4 con `coins` a 0, come in P8) i tre pulsanti sono grigi e non aprono niente; con 1 ✨ si apre.
 5. Cambiare la lingua dalla mappa (IT, EN, FR): titolo e nomi cambiano («Games», «Jeux»).
-Atteso: la scheda resta nella barra anche dopo aver giocato. Automatizzabile: sì (`resource-id` `tab-games`, `games-memory-easy|medium|hard`, `games-sudoku-easy|medium|hard`, `games-sliding-easy|medium|hard`, `games-<rompicapo>-<difficoltà>-stars`, `games-coins`).
+Atteso: la scheda resta nella barra anche dopo aver giocato. Automatizzabile: sì (`resource-id` `tab-games`, `games-memory-easy|medium|hard`, `games-missingPiece-easy|medium|hard`, `games-sudoku-easy|medium|hard`, `games-sliding-easy|medium|hard`, `games-<rompicapo>-<difficoltà>-stars`, `games-coins`).
 
 ### P10. Sudoku degli animali (patch 0207)
 Da fare. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=sudoku&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
@@ -116,6 +116,19 @@ Da fare.
 4. La carta mostrata è quella che poi si trova nell'Album (P12).
 5. Senza carte nuove non compare niente.
 Atteso: il disegno entra nella carta senza sbavature e le finestre non restano bloccate. Automatizzabile: in parte (`resource-id` `gift-title`, `gift-body`, `gift-ok`, `new-card-mascot`; il disegno si vede solo con lo screenshot).
+
+### P14. Pezzo mancante (patch 0219)
+Da fare. Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, che con Skia non si vede nei test: il ritaglio di ogni risposta e il buco del disegno grande. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=missingPiece&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
+1. Il costo: all'apertura le ✨ calano di 1 e `majoa.db` lo mostra subito. La cornice è la stessa di Memory (P8); compare «Domanda 1/3» (4 in Medio, 5 in Difficile).
+2. In alto il disegno grande: un animale con un quadrato viola dal bordo tratteggiato chiaro e un «?» al centro, largo il 70% dello schermo (al massimo circa 260 dp). Sotto le risposte: 2 in Facile, 4 in Medio (due colonne) e 6 in Difficile (tre colonne), larghe al massimo circa 340 dp in tutto.
+3. Ogni risposta mostra una parte di un animale, ingrandita fino a riempire il riquadro; quella giusta deve essere esattamente ciò che manca nel buco (stessi colori e stesso tratto, senza bordi tagliati né spostamenti), le altre sono lo stesso punto di animali di colore diverso.
+4. Risposta giusta: bordo verde di 4 dp e, dopo circa 0,65 s, la domanda dopo; nel frattempo le altre risposte e l'Aiuto non rispondono.
+5. Risposta sbagliata: bordo rosso per circa 0,45 s e la domanda resta; toccare di nuovo lo stesso pezzo conta un altro errore (nessun suono né scossa: sono in `TO DO`).
+6. Aiuto: spegne una risposta sbagliata a caso (quasi trasparente, non più toccabile) con il messaggio «È stata tolta una risposta sbagliata»; nella domanda dopo tornano tutte attive; dopo tre aiuti compare «Non ci sono più aiuti»; con un aiuto usato compare «con aiuto: massimo 2 ★»; in Facile, tolta l'unica sbagliata, un altro aiuto non fa niente e non si consuma.
+7. Vittoria: dopo l'ultima giusta passano circa 0,65 s e altri 0,3 s prima di «Bravo!»; le stelle sono 3 senza errori, 2 con uno o due, 1 con più di due, al massimo 2 con un aiuto; «+2 ✨» solo alla prima vittoria della coppia; `progress.puzzles` ha `missingPiece:easy` (o `medium`, `hard`).
+8. Uscita: con ‹ o con il tasto Indietro di sistema la ✨ torna solo se non si è toccata nessuna risposta (un aiuto non conta).
+9. Senza ✨ (documento v4 con `coins` a 0, come in P8) compare l'avviso e nessun disegno.
+Atteso: nessuna perdita di ✨ chiudendo l'app a metà e il «?» ben leggibile al centro del buco. Automatizzabile: in parte (`resource-id` `missingPiece-option-N`, `missingPiece-question`, `missingPiece-hint`, `missingPiece-back`, `missingPiece-coins`, `missingPiece-note`); per sapere quale risposta è giusta serve lo screenshot, oppure in Facile un Aiuto, che toglie l'unica sbagliata e lascia la giusta (con il tetto di 2 stelle); la correttezza del ritaglio si vede solo con lo screenshot.
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
