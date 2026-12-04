@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PUZZLE_DIFFICULTIES, type PuzzleDifficulty } from '../domain/puzzles';
 import { useTranslation } from '../infrastructure/i18n';
 import { MemoryScreen } from '../ui/MemoryScreen';
+import { MissingScreen } from '../ui/MissingScreen';
 import { useSaves } from '../ui/SaveProvider';
 import { SlidingScreen } from '../ui/SlidingScreen';
 import { SudokuScreen } from '../ui/SudokuScreen';
@@ -10,13 +11,14 @@ import { SudokuScreen } from '../ui/SudokuScreen';
 /** Le schermate dei rompicapi giocabili, per `id`. */
 const screens = new Map<string, typeof MemoryScreen>([
   ['memory', MemoryScreen],
+  ['missingPiece', MissingScreen],
   ['sudoku', SudokuScreen],
   ['sliding', SlidingScreen],
 ]);
 
 /**
- * Rotta di un rompicapo: `/puzzle?id=<memory|sudoku|sliding>&difficulty=<easy|medium|hard>`. Per ora ci sono Memory, Sudoku e
- * Puzzle scorrevole; gli altri rompicapi si aggiungono con le loro patch.
+ * Rotta di un rompicapo: `/puzzle?id=<memory|missingPiece|sudoku|sliding>&difficulty=<easy|medium|hard>`. Per ora ci sono Memory, Pezzo
+ * mancante, Sudoku e Puzzle scorrevole; gli altri rompicapi si aggiungono con le loro patch.
  */
 export default function Puzzle() {
   const params = useLocalSearchParams<{ id?: string; difficulty?: string }>();

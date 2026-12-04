@@ -32,20 +32,20 @@ describe('elenco dei rompicapi', () => {
     await setup(undefined, 'en');
     expect(screen.getByText('Games')).toBeTruthy();
     expect(screen.getByText('Spot the differences')).toBeTruthy();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(7);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(6);
   });
 
   test('in francese titolo e scritta «in arrivo»', async () => {
     await setup(undefined, 'fr');
     expect(screen.getByText('Jeux')).toBeTruthy();
-    expect(screen.getAllByText('Bientôt')).toHaveLength(7);
+    expect(screen.getAllByText('Bientôt')).toHaveLength(6);
   });
 
-  test('si possono giocare Memory, Sudoku e Puzzle scorrevole: gli altri sette sono «In arrivo» e non hanno pulsanti', async () => {
+  test('si possono giocare Memory, Pezzo mancante, Sudoku e Puzzle scorrevole: gli altri sei sono «In arrivo» e non hanno pulsanti', async () => {
     await setup();
-    expect(screen.getAllByText('In arrivo')).toHaveLength(7);
-    expect(screen.getAllByRole('button')).toHaveLength(9);
-    for (const id of ['missingPiece', 'maze', 'differences', 'jars', 'links', 'wordSearch', 'dots']) {
+    expect(screen.getAllByText('In arrivo')).toHaveLength(6);
+    expect(screen.getAllByRole('button')).toHaveLength(12);
+    for (const id of ['maze', 'differences', 'jars', 'links', 'wordSearch', 'dots']) {
       expect(within(screen.getByTestId(`games-row-${id}`)).getByText('In arrivo')).toBeTruthy();
     }
   });
@@ -108,9 +108,17 @@ describe('Memory: difficoltà e stelle', () => {
     expect(onPlay).toHaveBeenCalledWith('memory', 'easy');
   });
 
+  test('toccando una difficoltà del Pezzo mancante parte quel rompicapo', async () => {
+    const { onPlay } = await setup({ ...newProgress(), coins: 3, puzzles: { 'missingPiece:hard': 1 } });
+    expect(screen.getByTestId('games-missingPiece-hard-stars').props.children).toBe('★☆☆');
+    await fireEvent.press(screen.getByTestId('games-missingPiece-hard'));
+    expect(onPlay).toHaveBeenCalledWith('missingPiece', 'hard');
+    expect(within(screen.getByTestId('games-row-missingPiece')).getByText('Pezzo mancante')).toBeTruthy();
+  });
+
   test('senza ✨ le difficoltà sono grigie e non avviano niente', async () => {
     const { onPlay } = await setup({ ...newProgress(), coins: 0 });
-    for (const id of ['memory', 'sudoku', 'sliding']) {
+    for (const id of ['memory', 'missingPiece', 'sudoku', 'sliding']) {
       for (const difficulty of ['easy', 'medium', 'hard']) {
         expect(screen.getByTestId(`games-${id}-${difficulty}`).props.accessibilityState.disabled).toBe(true);
         await fireEvent.press(screen.getByTestId(`games-${id}-${difficulty}`));

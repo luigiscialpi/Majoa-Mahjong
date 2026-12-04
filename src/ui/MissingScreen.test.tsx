@@ -1,0 +1,379 @@
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { serializeProgress } from '../application/progressCodec';
+import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
+import { createMissing, hintMissing, type MissingQuestion, type MissingState } from '../domain/missingPiece';
+import { newProgress, type Progress } from '../domain/progress';
+import type { PuzzleDifficulty } from '../domain/puzzles';
+import { ANIMAL_COLORS, ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
+import { LanguageProvider } from '../infrastructure/i18n';
+import { MissingDrawing, MissingOption } from './MissingPictures';
+import { MissingScreen } from './MissingScreen';
+
+// Il canvas di Skia non si carica nei test: si controlla cosa riceve (disegno grande e risposte)
+jest.mock('./MissingPictures', () => ({ MissingDrawing: jest.fn(() => null), MissingOption: jest.fn(() => null) }));
+const drawingMock = MissingDrawing as unknown as jest.Mock<null, [Parameters<typeof MissingDrawing>[0]]>;
+const optionMock = MissingOption as unknown as jest.Mock<null, [Parameters<typeof MissingOption>[0]]>;
+
+// Ogni disegno è un oggetto con il suo numero, così si vede quale animale arriva a ogni risposta
+const mockSvgs = Array.from({ length: 129 }, (_, id) => ({ id }));
+jest.mock('./svgs', () => ({ useTileSvgs: () => mockSvgs }));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+jest.setTimeout(30_000);
+
+const SEED = 3;
+const startOf = (difficulty: PuzzleDifficulty): MissingState => createMissing(difficulty, ANIMAL_DESIGNS, ANIMAL_COLORS, SEED);
+const easy = startOf('easy');
+const medium = startOf('medium');
+const option = (i: number) => `missingPiece-option-${i}`;
+const press = (id: string) => fireEvent.press(screen.getByTestId(id));
+const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+const wrongOf = (q: MissingQuestion) => q.options.findIndex((_, i) => i !== q.correct);
+const info = () => screen.getByTestId('missingPiece-question').props.children;
+const stateOf = (i: number) => screen.getByTestId(option(i)).props.accessibilityState;
+const flashing = (i: number) => screen.getByTestId(option(i)).props.accessibilityValue?.text === 'Sbagliato';
+const buttons = () => screen.getAllByTestId(/^missingPiece-option-\d+$/);
+/** Gli ultimi dati dati al disegno grande e a ciascuna risposta. */
+const drawingProps = () => drawingMock.mock.calls.slice(-1)[0][0];
+const optionProps = () => optionMock.mock.calls.slice(-buttons().length).map((call) => call[0]);
+const saved = async (store: SaveStore): Promise<Progress> => {
+  const loaded = await store.loadProgress();
+  if (!loaded.ok) throw new Error('progressi illeggibili');
+  return loaded.value;
+};
+
+async function setup(coins = 3, extra: Partial<Progress> = {}, wrap: (store: SaveStore) => SaveStore = (s) => s, difficulty: PuzzleDifficulty = 'easy') {
+  const progress: Progress = { ...newProgress(), coins, ...extra };
+  const store = wrap(createMemorySaveStore({ progress: serializeProgress(progress) }));
+  const onProgress = jest.fn();
+  const onExit = jest.fn();
+  await render(
+    <LanguageProvider initial="it">
+      <MissingScreen difficulty={difficulty} store={store} progress={progress} onProgress={onProgress} onExit={onExit} seed={SEED} />
+    </LanguageProvider>,
+  );
+  return { store, onProgress, onExit };
+}
+
+/** Risponde giusto alle domande da `from` in poi, aspettando la pausa dopo ognuna (l'ultima compresa). */
+async function solveFrom(game: MissingState, from = 0) {
+  for (let n = from; n < game.questions.length; n++) {
+    await press(option(game.questions[n].correct));
+    await wait(650);
+  }
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  drawingMock.mockClear();
+  optionMock.mockClear();
+});
+afterEach(() => jest.useRealTimers());
+
+describe('avvio', () => {
+  test('toglie 1 ✨, la scrive subito e mostra la prima domanda con due risposte', async () => {
+    const { store, onProgress } = await setup(3);
+    expect(await screen.findByTestId(option(0))).toBeTruthy();
+    expect(buttons()).toHaveLength(2);
+    expect(buttons().map((b) => b.props.accessibilityLabel)).toEqual(['Animale 1', 'Animale 2']);
+    expect(screen.getByTestId('missingPiece-coins').props.children).toBe('✨ 2');
+    expect((await saved(store)).coins).toBe(2);
+    expect(onProgress).toHaveBeenCalledWith(expect.objectContaining({ coins: 2 }));
+    expect(info()).toBe('Domanda 1/3');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (3)');
+  });
+
+  test('il disegno grande è l\'animale della domanda con il suo quadrato, e ogni risposta il suo animale', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    const q = easy.questions[0];
+    expect(drawingProps()).toMatchObject({ svg: { id: q.design }, width: 248, question: { x: q.x, y: q.y, size: 28 } });
+    const options = optionProps();
+    expect(options.map((p) => p.svg)).toEqual(q.options.map((id) => ({ id })));
+    for (const p of options) expect(p).toMatchObject({ size: 156, question: { x: q.x, y: q.y, size: 28 } });
+    expect(q.options[q.correct]).toBe(q.design);
+  });
+
+  test('finché la ✨ non è pagata le risposte non rispondono', async () => {
+    const slowWrite = (store: SaveStore): SaveStore => ({ ...store, saveProgress: () => new Promise(() => {}) });
+    const { onExit } = await setup(3, {}, slowWrite);
+    const q0 = easy.questions[0];
+    await press(option(q0.correct));
+    await press(option(wrongOf(q0)));
+    expect(stateOf(q0.correct).selected).toBe(false);
+    expect(flashing(wrongOf(q0))).toBe(false);
+    expect(stateOf(q0.correct).disabled).toBe(true);
+    // uscire prima della partenza non scrive niente né rimborsa
+    await press('missingPiece-back');
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  test('senza ✨ mostra l\'avviso, non mostra le risposte e non scrive', async () => {
+    const { store, onExit } = await setup(0);
+    expect(await screen.findByTestId('missingPiece-notice')).toBeTruthy();
+    expect(screen.getByTestId('missingPiece-notice').props.children).toContain('Monete insufficienti');
+    expect(screen.queryByTestId(option(0))).toBeNull();
+    expect((await saved(store)).coins).toBe(0);
+    await press('missingPiece-notice-exit');
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  test('se la scrittura fallisce non parte', async () => {
+    const failing = (store: SaveStore): SaveStore => ({ ...store, saveProgress: async () => ({ ok: false, error: { kind: 'storage-failed', message: 'disco pieno' } }) });
+    await setup(3, {}, failing);
+    expect(await screen.findByTestId('missingPiece-notice')).toBeTruthy();
+    expect(screen.queryByTestId(option(0))).toBeNull();
+  });
+});
+
+describe('difficoltà', () => {
+  test.each([
+    ['easy', 'Domanda 1/3', 2, 164, 156, 28],
+    ['medium', 'Domanda 1/4', 4, 164, 156, 26],
+    ['hard', 'Domanda 1/5', 6, 108, 100, 24],
+  ] as const)('%s: %s, %i risposte larghe %i dp (disegno dentro: %i dp), quadrato tolto di lato %i', async (difficulty, text, count, cell, side, squareSize) => {
+    await setup(3, {}, (s) => s, difficulty);
+    await screen.findByTestId(option(0));
+    expect(info()).toBe(text);
+    expect(buttons()).toHaveLength(count);
+    expect(StyleSheet.flatten(screen.getByTestId(option(0)).props.style)).toMatchObject({ width: cell, height: cell });
+    expect(optionProps().map((p) => p.size)).toEqual(Array(count).fill(side));
+    expect(drawingProps().question.size).toBe(squareSize);
+  });
+});
+
+describe('schermo stretto', () => {
+  test('disegno e risposte seguono la larghezza: 70% per il disegno, tutta meno i margini per le risposte', async () => {
+    const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 300, height: 600, scale: 2, fontScale: 1 });
+    try {
+      await setup(3, {}, (s) => s, 'hard');
+      await screen.findByTestId(option(0));
+      expect(drawingProps().width).toBe(198); // 300 × 0,7 = 210, meno 2 × 6 di margine
+      expect(StyleSheet.flatten(screen.getByTestId(option(0)).props.style)).toMatchObject({ width: 84 }); // (300 − 32 − 2 × 8) / 3
+      expect(optionProps().map((p) => p.size)).toEqual(Array(6).fill(76));
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
+});
+
+describe('risposte', () => {
+  test('la giusta si colora di verde e dopo 650 ms arriva la domanda dopo', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const q0 = medium.questions[0];
+    await press(option(q0.correct));
+    expect(stateOf(q0.correct).selected).toBe(true);
+    expect(StyleSheet.flatten(screen.getByTestId(option(q0.correct)).props.style)).toMatchObject({ borderColor: '#1fbf5a' });
+    expect(q0.options.every((_, i) => i === q0.correct || !stateOf(i).selected)).toBe(true);
+    await wait(649);
+    expect(info()).toBe('Domanda 1/4');
+    expect(drawingProps().svg).toEqual({ id: q0.design });
+    await wait(1);
+    expect(info()).toBe('Domanda 2/4');
+    const q1 = medium.questions[1];
+    expect(drawingProps()).toMatchObject({ svg: { id: q1.design }, question: { x: q1.x, y: q1.y } });
+    expect(optionProps().map((p) => p.svg)).toEqual(q1.options.map((id) => ({ id })));
+    expect(stateOf(q1.correct).selected).toBe(false);
+  });
+
+  test('una sbagliata lampeggia in rosso per 450 ms e la domanda resta', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const q0 = medium.questions[0];
+    const bad = wrongOf(q0);
+    await press(option(bad));
+    expect(flashing(bad)).toBe(true);
+    expect(q0.options.every((_, i) => i === bad || !flashing(i))).toBe(true);
+    expect(StyleSheet.flatten(screen.getByTestId(option(bad)).props.style)).toMatchObject({ borderColor: '#ff5252' });
+    await wait(449);
+    expect(flashing(bad)).toBe(true);
+    await wait(1);
+    expect(flashing(bad)).toBe(false);
+    expect(info()).toBe('Domanda 1/4');
+    expect(stateOf(q0.correct).selected).toBe(false);
+  });
+
+  test('durante la pausa dopo la giusta le altre risposte non rispondono', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const q0 = medium.questions[0];
+    await press(option(q0.correct));
+    await press(option(wrongOf(q0)));
+    expect(flashing(wrongOf(q0))).toBe(false);
+  });
+});
+
+describe('vittoria', () => {
+  test('senza errori: 3 stelle, 650 ms dopo l\'ultima giusta e altri 300 ms prima dell\'esito, +2 ✨ della prima volta, scritti subito', async () => {
+    const { store, onExit } = await setup(3);
+    await screen.findByTestId(option(0));
+    await solveFrom(easy, 0);
+    // l'ultima domanda è passata e la partita è vinta: manca solo l'esito
+    expect(info()).toBe('Domanda 3/3');
+    expect(screen.queryByTestId('missingPiece-win')).toBeNull();
+    await wait(299);
+    expect(screen.queryByTestId('missingPiece-win')).toBeNull();
+    await wait(1);
+    await act(async () => {}); // il tempo di scrivere i progressi
+    expect(screen.getByTestId('missingPiece-win')).toBeTruthy();
+    expect(screen.getByTestId('gift-title').props.children).toBe('Bravo!');
+    expect(screen.getByTestId('gift-body').props.children).toBe('★★★\nPrima vittoria: +2 monete');
+    const after = await saved(store);
+    expect(after.coins).toBe(4);
+    expect(after.puzzles).toEqual({ 'missingPiece:easy': 3 });
+    await press('gift-ok');
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  test('a partita vinta la domanda dell\'ultima risposta resta in vista, con la giusta in verde', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    await solveFrom(easy, 0);
+    const last = easy.questions[2];
+    expect(drawingProps().svg).toEqual({ id: last.design });
+    expect(stateOf(last.correct).selected).toBe(true);
+  });
+
+  test.each([
+    [0, '★★★'],
+    [1, '★★☆'],
+    [2, '★★☆'],
+    [3, '★☆☆'],
+    [5, '★☆☆'],
+  ])('%i errori sullo stesso pezzo sbagliato, toccato ogni volta: %s', async (errors, stars) => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    const q0 = easy.questions[0];
+    for (let n = 0; n < errors; n++) await press(option(wrongOf(q0)));
+    await solveFrom(easy, 0);
+    await wait(300);
+    await act(async () => {});
+    expect(screen.getByTestId('gift-body').props.children).toBe(`${stars}\nPrima vittoria: +2 monete`);
+  });
+
+  test('gli errori di domande diverse si sommano', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    for (let n = 0; n < medium.questions.length; n++) {
+      if (n < 3) await press(option(wrongOf(medium.questions[n])));
+      await press(option(medium.questions[n].correct));
+      await wait(650);
+    }
+    await wait(300);
+    await act(async () => {});
+    expect(screen.getByTestId('gift-body').props.children).toBe('★☆☆\nPrima vittoria: +2 monete');
+  });
+
+  test('rigiocando non ci sono altre ✨ e le stelle migliori restano', async () => {
+    const { store } = await setup(3, { puzzles: { 'missingPiece:easy': 3 } });
+    await screen.findByTestId(option(0));
+    await press(option(wrongOf(easy.questions[0])));
+    await solveFrom(easy, 0);
+    await wait(300);
+    await act(async () => {});
+    expect(screen.getByTestId('gift-body').props.children).toBe('★★☆\nAncora bravo!');
+    const after = await saved(store);
+    expect(after.coins).toBe(2);
+    expect(after.puzzles['missingPiece:easy']).toBe(3);
+  });
+
+  test('a partita finita le risposte non rispondono più', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    await solveFrom(easy, 0);
+    await press(option(wrongOf(easy.questions[2])));
+    expect(flashing(wrongOf(easy.questions[2]))).toBe(false);
+  });
+});
+
+describe('aiuto', () => {
+  test('toglie una sbagliata, la spegne e non si può più toccare', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const q0 = medium.questions[0];
+    const removed = hintMissing(medium)!.removed[0];
+    await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-note').props.children).toBe('È stata tolta una risposta sbagliata · con aiuto: massimo 2 ★');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (2)');
+    expect(q0.options.map((_, i) => stateOf(i).disabled)).toEqual(q0.options.map((_, i) => i === removed));
+    expect(StyleSheet.flatten(screen.getByTestId(option(removed)).props.style)).toMatchObject({ opacity: 0.22 });
+    await press(option(removed));
+    expect(flashing(removed)).toBe(false);
+  });
+
+  test('nella domanda dopo le risposte tornano tutte attive', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    await press('missingPiece-hint');
+    await press(option(medium.questions[0].correct));
+    await wait(650);
+    expect(medium.questions[1].options.map((_, i) => stateOf(i).disabled)).toEqual([false, false, false, false]);
+  });
+
+  test('con una sola sbagliata, tolta quella un altro aiuto non serve e non si consuma', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (2)');
+    await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (2)');
+    expect(screen.getByTestId('missingPiece-note').props.children).toContain('È stata tolta una risposta sbagliata');
+  });
+
+  test('dopo tre aiuti non ce ne sono più', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    for (let n = 0; n < 3; n++) await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (0)');
+    await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
+  });
+
+  test('durante la pausa dopo una giusta l\'aiuto non vale', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    await press(option(medium.questions[0].correct));
+    await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (3)');
+    expect(screen.queryByTestId('missingPiece-note')).toBeNull();
+  });
+
+  test('con un aiuto usato la vittoria dà al massimo 2 stelle', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    await press('missingPiece-hint');
+    await solveFrom(easy, 0);
+    await wait(300);
+    await act(async () => {});
+    expect(screen.getByTestId('gift-body').props.children).toBe('★★☆\nPrima vittoria: +2 monete');
+  });
+});
+
+describe('uscita', () => {
+  test('senza aver toccato nessuna risposta la ✨ torna indietro, anche dopo un aiuto', async () => {
+    const { store, onExit, onProgress } = await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    await press('missingPiece-hint');
+    await press('missingPiece-back');
+    await act(async () => {});
+    expect((await saved(store)).coins).toBe(3);
+    expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({ coins: 3 }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([['giusta', true], ['sbagliata', false]])('dopo una risposta %s la ✨ resta pagata', async (_name, correct) => {
+    const { store, onExit } = await setup(3);
+    await screen.findByTestId(option(0));
+    const q0 = easy.questions[0];
+    await press(option(correct ? q0.correct : wrongOf(q0)));
+    await press('missingPiece-back');
+    await act(async () => {});
+    expect((await saved(store)).coins).toBe(2);
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+});

@@ -22,7 +22,7 @@ const PUZZLE_NAME = {
 } as const satisfies Record<PuzzleId, string>;
 
 /** I rompicapi già giocabili, nell'ordine dell'elenco. Gli altri dicono «In arrivo». */
-const PLAYABLE: readonly PuzzleId[] = ['memory', 'sudoku', 'sliding'];
+const PLAYABLE: readonly PuzzleId[] = ['memory', 'missingPiece', 'sudoku', 'sliding'];
 
 const DIFFICULTY_LABEL = { easy: 'dif_easy', medium: 'dif_medium', hard: 'dif_hard' } as const satisfies Record<PuzzleDifficulty, string>;
 
