@@ -12,6 +12,7 @@ import {
   recordPuzzleWin,
   refundPuzzle,
   startPuzzle,
+  starsByErrors,
 } from './puzzles';
 
 describe('catalogo dei rompicapi', () => {
@@ -49,6 +50,10 @@ describe('costo e rimborso', () => {
 describe('stelle e aiuti', () => {
   test.each([[3, false, 3], [3, true, 2], [2, true, 2], [1, true, 1], [2, false, 2], [1, false, 1]] as const)('%i stelle, aiuto usato: %s → %i', (stars, usedHint, expected) => {
     expect(effectiveStars(stars, usedHint)).toBe(expected);
+  });
+
+  test.each([[0, 3], [1, 2], [2, 2], [3, 1], [10, 1]] as const)('%i errori: %i stelle', (errors, stars) => {
+    expect(starsByErrors(errors)).toBe(stars);
   });
 });
 

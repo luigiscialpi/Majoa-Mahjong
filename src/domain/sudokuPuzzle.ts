@@ -1,6 +1,5 @@
 import { createRng, hashSeed, type Rng } from './prng';
 import { PUZZLE_HINTS, type PuzzleDifficulty } from './puzzles';
-import type { Stars } from './stars';
 
 // Sudoku degli animali (`docs/gioco-originale.md`, sezione 8; `buildSudoku` e `sudoGen` nell'originale): griglia 4×4 con quattro
 // animali al posto dei numeri; righe, colonne e quadrati 2×2 senza ripetizioni. Un animale sbagliato non entra e conta come errore.
@@ -133,9 +132,4 @@ export function hintSudoku(state: SudokuState): SudokuState | null {
 /** Si esce prima di aver messo o tolto un valore e senza vincere: la ✨ torna indietro, come nell'originale. */
 export function canRefundSudoku(state: SudokuState): boolean {
   return state.moves === 0 && !isSudokuWon(state);
-}
-
-/** Stelle: nessun errore 3, fino a 2 errori 2, altrimenti 1. */
-export function sudokuStars(errors: number): Stars {
-  return errors === 0 ? 3 : errors <= 2 ? 2 : 1;
 }

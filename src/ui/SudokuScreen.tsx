@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
-import { PUZZLE_HINTS, type PuzzleDifficulty } from '../domain/puzzles';
-import { SUDOKU_ERROR_MS, SUDOKU_WIN_DELAY_MS, canRefundSudoku, createSudoku, hintSudoku, isSudokuWon, placeValue, selectCell, sudokuStars, type SudokuState } from '../domain/sudokuPuzzle';
+import { PUZZLE_HINTS, starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
+import { SUDOKU_ERROR_MS, SUDOKU_WIN_DELAY_MS, canRefundSudoku, createSudoku, hintSudoku, isSudokuWon, placeValue, selectCell, type SudokuState } from '../domain/sudokuPuzzle';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
@@ -55,7 +55,7 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
 
   useEffect(() => {
     if (!won || phase !== 'playing') return;
-    const timer = setTimeout(() => finish(sudokuStars(game.errors), game.hintsUsed > 0), SUDOKU_WIN_DELAY_MS);
+    const timer = setTimeout(() => finish(starsByErrors(game.errors), game.hintsUsed > 0), SUDOKU_WIN_DELAY_MS);
     return () => clearTimeout(timer);
   }, [won, phase, finish, game.errors, game.hintsUsed]);
 

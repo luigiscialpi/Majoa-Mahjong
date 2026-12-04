@@ -9,7 +9,6 @@ import {
   isSudokuWon,
   placeValue,
   selectCell,
-  sudokuStars,
   type SudokuState,
 } from './sudokuPuzzle';
 
@@ -115,7 +114,7 @@ describe('mettere un animale', () => {
     expect(placeValue({ ...start, selected: given }, (start.solution[given] + 1) % 4)).toEqual({ ...start, selected: given });
   });
 
-  test('con tutte le caselle giuste si vince e le stelle seguono gli errori', () => {
+  test('con tutte le caselle giuste si vince senza errori', () => {
     let state = createSudoku('hard', POOL, 4);
     expect(isSudokuWon(state)).toBe(false);
     for (let i = 0; i < 16; i++) {
@@ -124,13 +123,6 @@ describe('mettere un animale', () => {
     }
     expect(isSudokuWon(state)).toBe(true);
     expect(state.errors).toBe(0);
-    expect(sudokuStars(state.errors)).toBe(3);
-  });
-});
-
-describe('stelle', () => {
-  test.each([[0, 3], [1, 2], [2, 2], [3, 1], [10, 1]] as const)('%i errori: %i stelle', (errors, stars) => {
-    expect(sudokuStars(errors)).toBe(stars);
   });
 });
 
