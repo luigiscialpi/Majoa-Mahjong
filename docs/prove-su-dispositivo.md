@@ -123,12 +123,24 @@ Da fare. Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, 
 2. In alto il disegno grande: un animale con un quadrato viola dal bordo tratteggiato chiaro e un «?» al centro, largo il 70% dello schermo (al massimo circa 260 dp). Sotto le risposte: 2 in Facile, 4 in Medio (due colonne) e 6 in Difficile (tre colonne), larghe al massimo circa 340 dp in tutto.
 3. Ogni risposta mostra una parte di un animale, ingrandita fino a riempire il riquadro; quella giusta deve essere esattamente ciò che manca nel buco (stessi colori e stesso tratto, senza bordi tagliati né spostamenti), le altre sono lo stesso punto di animali di colore diverso.
 4. Risposta giusta: bordo verde di 4 dp e, dopo circa 0,65 s, la domanda dopo; nel frattempo le altre risposte e l'Aiuto non rispondono.
-5. Risposta sbagliata: bordo rosso per circa 0,45 s e la domanda resta; toccare di nuovo lo stesso pezzo conta un altro errore (nessun suono né scossa: sono in `TO DO`).
+5. Risposta sbagliata: bordo rosso per circa 0,45 s e la domanda resta; toccare di nuovo lo stesso pezzo conta un altro errore; la risposta scuote e suona (P15).
 6. Aiuto: spegne una risposta sbagliata a caso (quasi trasparente, non più toccabile) con il messaggio «È stata tolta una risposta sbagliata»; nella domanda dopo tornano tutte attive; dopo tre aiuti compare «Non ci sono più aiuti»; con un aiuto usato compare «con aiuto: massimo 2 ★»; in Facile, tolta l'unica sbagliata, un altro aiuto non fa niente e non si consuma.
 7. Vittoria: dopo l'ultima giusta passano circa 0,65 s e altri 0,3 s prima di «Bravo!»; le stelle sono 3 senza errori, 2 con uno o due, 1 con più di due, al massimo 2 con un aiuto; «+2 ✨» solo alla prima vittoria della coppia; `progress.puzzles` ha `missingPiece:easy` (o `medium`, `hard`).
 8. Uscita: con ‹ o con il tasto Indietro di sistema la ✨ torna solo se non si è toccata nessuna risposta (un aiuto non conta).
 9. Senza ✨ (documento v4 con `coins` a 0, come in P8) compare l'avviso e nessun disegno.
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà e il «?» ben leggibile al centro del buco. Automatizzabile: in parte (`resource-id` `missingPiece-option-N`, `missingPiece-question`, `missingPiece-hint`, `missingPiece-back`, `missingPiece-coins`, `missingPiece-note`); per sapere quale risposta è giusta serve lo screenshot, oppure in Facile un Aiuto, che toglie l'unica sbagliata e lascia la giusta (con il tetto di 2 stelle); la correttezza del ritaglio si vede solo con lo screenshot.
+
+### P15. Suoni, vibrazioni e scossa dei rompicapi (patch 0221 e 0222)
+Da fare, sul telefono con suono e vibrazione accesi nelle Impostazioni e il volume da metà in su. Si sente e si sente sotto le dita: non si automatizza, e nei test suono, vibrazione e scossa sono simulati.
+1. Apertura: all'apertura di ogni rompicapio (P9) suona `start` una volta sola e non vibra; senza ✨ non parte e non suona.
+2. Memory: ogni carta girata fa `select` con una vibrazione leggera; la seconda uguale aggiunge `match_1` e la seconda diversa `blocked` con la vibrazione di avvertimento, più marcata; nelle carte già girate, durante l'attesa e sulle trovate c'è silenzio; l'Aiuto fa `select`, il quarto fa `blocked` con «Non ci sono più aiuti per questo rompicapo».
+3. Pezzo mancante: la giusta fa `match_1`; la sbagliata fa `blocked` e la sola risposta toccata scuote a destra e a sinistra di circa 5 px per 0,4 s mentre lampeggia in rosso, senza spostare le altre; toccando di nuovo lo stesso pezzo suona e scuote ancora; nella pausa dopo una giusta e sulle risposte spente dall'Aiuto c'è silenzio.
+4. Sudoku: casella vuota `select`, casella data silenzio, animale giusto `match_1`, sbagliato `blocked` con l'anello rosso e nessuna scossa, cancellare silenzio, Aiuto come in Memory.
+5. Puzzle scorrevole: pezzo mosso `select`; una casella non accanto al vuoto, o il vuoto stesso, `blocked` con la vibrazione di avvertimento; Aiuto come in Memory.
+6. Riduzione del movimento di sistema (su Android «Rimuovi animazioni» tra le impostazioni di accessibilità): nel Pezzo mancante la scossa non c'è, il suono e il lampeggio sì.
+7. Impostazioni spente: spegnere Suono e Vibrazione, aprire una partita dalla mappa e poi un rompicapio: nessun suono e nessuna vibrazione; tornando nelle Impostazioni gli interruttori sono ancora spenti; riaccendere il suono e riaprire un rompicapio: suona. Prima della 0222 aprire una partita riaccendeva suono e vibrazione (visto solo nei test, mai sul dispositivo).
+8. Tavola: la tessera rifiutata scuote come prima (circa 0,42 s, ±5 px), ora costruita sulla sequenza condivisa `shake.ts`.
+Atteso: la seconda carta di Memory non fa vibrazioni sovrapposte e il tocco di una difficoltà senza ✨ in «Giochi» resta muto (nell'originale suona `blocked`: è una differenza nota).
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.

@@ -216,6 +216,8 @@ Nota: Google ha annunciato `targetSdk 36` obbligatorio per i nuovi invii su Play
 
 Nota: i 14 ms e i 30 ms di vibrazione dell'originale non hanno equivalente esatto: gli haptics usano stili di impatto (leggero, medio) e non una durata, soprattutto su iOS.
 
+Nota: suono e vibrazione li applica al servizio solo `SettingsProvider`, quando cambiano le Impostazioni; i giochi riproducono e basta. `useGameAudio` applica `soundEnabled` e `hapticsEnabled` solo se gli vengono passati: con «acceso» come valore di partenza, ogni apertura di una partita riaccendeva ciò che le Impostazioni avevano spento. Lo prova un test che monta provider e hook insieme.
+
 **[Verificato] (prototipo S2).** Su un dispositivo Android in modalità `--no-dev --minify` la combo a 8 note (intervalli 80-200 ms) e la polifonia non mostrano ritardi percepibili o drop: decisione confermata, piano B non necessario.
 
 **Alternative scartate.**
