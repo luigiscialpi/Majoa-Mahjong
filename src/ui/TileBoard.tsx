@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio } from 'react-native';
 import { Canvas, Circle, DashPathEffect, Group, Image, Path, RoundedRect, drawAsImage, matchFont, type SkFont, type SkImage, type SkSVG } from '@shopify/react-native-skia';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Easing, runOnJS, useSharedValue, withSequence, withTiming, useDerivedValue } from 'react-native-reanimated';
+import { Easing, runOnJS, useSharedValue, withTiming, useDerivedValue } from 'react-native-reanimated';
 import { boardMetrics, drawOrder, hitTest, tileRect } from '../domain/board';
 import type { Profile } from '../domain/profile';
 import type { PlacedTile } from '../domain/types';
@@ -10,6 +10,7 @@ import type { Palette } from '../infrastructure/content/legacyThemes';
 import { statusKey, type TileStatus } from './boardView';
 import { MATCH_BADGE, blockerSignal, hintSignal, matchSignal, selectedSignal, type Ring } from './contrastSignals';
 import { EnteringTile, FlippingTile, RemovingTile, StaticTile, TileWaveGroup, blockedDimOverlay, tinDelayMs, useBodyImage, type StaticTileProps } from './tile';
+import { SHAKE_TILE_MS, shakeAnimation } from './shake';
 
 /** Tessera con animazione shake su tocco rifiutato (CSS @keyframes shake riga 225 HTML, 0.42s ease-in-out). */
 function ShakingTile(props: StaticTileProps & { shakeKey: number }) {
@@ -22,11 +23,7 @@ function ShakingTile(props: StaticTileProps & { shakeKey: number }) {
     if (shakeKey === prevKey.current) return;
     prevKey.current = shakeKey;
     shakeX.value = 0;
-    shakeX.value = withSequence(
-      withTiming(-5, { duration: 105, easing: Easing.inOut(Easing.ease) }),
-      withTiming(5, { duration: 210, easing: Easing.inOut(Easing.ease) }),
-      withTiming(0, { duration: 105, easing: Easing.inOut(Easing.ease) }),
-    );
+    shakeX.value = shakeAnimation(SHAKE_TILE_MS);
   }, [shakeKey, shakeX]);
 
   return (

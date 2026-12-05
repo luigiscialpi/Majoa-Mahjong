@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
-import { PUZZLE_HINTS, type PuzzleDifficulty } from '../domain/puzzles';
+import type { PuzzleDifficulty } from '../domain/puzzles';
 import { SLIDING_SHUFFLE_STEPS, SLIDING_WIN_DELAY_MS, canRefundSliding, createSliding, hintSliding, isSlidingWon, moveSliding, slidingBlank, slidingStars, type SlidingState } from '../domain/slidingPuzzle';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
@@ -11,6 +11,7 @@ import { SlidingBoard } from './SlidingBoard';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
+import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
 
 const SIDE = 16;
@@ -34,11 +35,11 @@ export function SlidingScreen({ difficulty, store, progress, onProgress, onExit,
   const { width } = useWindowDimensions();
   const svgs = useTileSvgs();
   const [game, setGame] = useState<SlidingState>(() => createSliding(difficulty, ANIMAL_DESIGNS, seed ?? Math.floor(Math.random() * 2 ** 31)));
-  const [note, setNote] = useState<string | null>(null);
   /** Le due caselle dell'aiuto: dove sta il pezzo e dove deve andare; si spengono alla prossima mossa. */
   const [hinted, setHinted] = useState<{ from: number; to: number } | null>(null);
   const session = usePuzzleSession({ id: 'sliding', difficulty, store, progress, onProgress, onExit, canRefund: canRefundSliding(game) });
-  const { phase, finish } = session;
+  const { phase, finish, audio } = session;
+  const { note, report } = usePuzzleHint(audio);
   const won = isSlidingWon(game);
   const playing = phase === 'playing' && !won;
   const { columns, rows } = game;
@@ -51,9 +52,14 @@ export function SlidingScreen({ difficulty, store, progress, onProgress, onExit,
     return () => clearTimeout(timer);
   }, [won, phase, finish, difficulty, game.moves, game.hintsUsed]);
 
+  /** Un pezzo che si muove fa `select`; una casella che non è accanto al vuoto (o è il vuoto) fa `blocked`. */
   const press = (cell: number) => {
     const next = moveSliding(game, cell);
-    if (next === game) return;
+    if (next === game) {
+      audio.blocked();
+      return;
+    }
+    audio.select();
     setGame(next);
     setHinted(null);
   };
@@ -63,8 +69,8 @@ export function SlidingScreen({ difficulty, store, progress, onProgress, onExit,
     if (next) {
       setGame(next.state);
       setHinted({ from: next.from, to: next.to });
-      setNote(t('aidSlide', { n: next.piece + 1 }));
-    } else if (game.hintsUsed >= PUZZLE_HINTS) setNote(t('aidNone'));
+    }
+    report(next ? t('aidSlide', { n: next.piece + 1 }) : null, game.hintsUsed);
   };
 
   const size = Math.min(width - 2 * SIDE, MAX_BOARD);

@@ -1,34 +1,9 @@
 import { render } from '@testing-library/react-native';
 import type { Feedback, Phase } from '../application/session';
-import type { HapticType, SoundService } from '../infrastructure/audio/soundService';
-import type { SoundKey } from '../infrastructure/audio/soundAssets';
+import { createFakeSoundService as createMockService } from '../infrastructure/audio/fakeSoundService';
+import type { SoundService } from '../infrastructure/audio/soundService';
 import { useGameAudio } from './useGameAudio';
 
-function createMockService() {
-  const played: SoundKey[] = [];
-  const matches: number[] = [];
-  const haptics: HapticType[] = [];
-
-  const service: SoundService = {
-    play: (k) => played.push(k),
-    playMatch: (step) => {
-      matches.push(step);
-      played.push(`match_${Math.min(step, 7)}` as SoundKey);
-    },
-    playStar: () => {},
-    playBoom: () => {},
-    haptic: (h) => haptics.push(h),
-    setSoundEnabled: () => {},
-    setHapticsEnabled: () => {},
-    isSoundEnabled: () => true,
-    isHapticsEnabled: () => true,
-    setVolume: () => {},
-    getVolume: () => 1,
-    dispose: () => {},
-  };
-
-  return { service, played, matches, haptics };
-}
 
 function Harness(props: {
   feedback: Feedback | null;

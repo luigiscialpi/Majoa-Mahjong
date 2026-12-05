@@ -4,6 +4,8 @@ import { serializeProgress } from '../application/progressCodec';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
 import { newProgress, type Progress } from '../domain/progress';
 import { createSliding, hintSliding, isNextToBlank, moveSliding, slidingBlank, type SlidingState } from '../domain/slidingPuzzle';
+import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
+import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
 import { SlidingBoard } from './SlidingBoard';
@@ -85,6 +87,14 @@ beforeEach(() => {
   boardMock.mockClear();
 });
 afterEach(() => jest.useRealTimers());
+
+// Suoni e vibrazioni vanno a un servizio finto che li registra
+let sound = createFakeSoundService();
+beforeEach(() => {
+  sound = createFakeSoundService();
+  setSoundService(sound.service);
+});
+afterEach(() => setSoundService(null));
 
 describe('avvio', () => {
   test('toglie 1 ✨, la scrive subito e mostra la tavola 3×3 con il modello', async () => {
@@ -259,6 +269,53 @@ describe('aiuto', () => {
     for (let n = 0; n < 3; n++) await press('sliding-hint');
     expect(screen.getByTestId('sliding-hint').props.accessibilityLabel).toBe('Aiuto (0)');
     await press('sliding-hint');
+    expect(screen.getByTestId('sliding-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
+  });
+});
+
+describe('suoni e vibrazioni', () => {
+  const cells = Array.from({ length: start.board.length }, (_, i) => i);
+  const nextToBlank = cells.find((c) => isNextToBlank(start, c))!;
+  const farFromBlank = cells.find((c) => c !== blank && !isNextToBlank(start, c))!;
+
+  test('all\'avvio suona «start» una volta sola e non vibra', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    expect(sound.played).toEqual(['start']);
+    expect(sound.haptics).toEqual([]);
+  });
+
+  test('un pezzo che si muove fa «select» con la vibrazione leggera', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(nextToBlank));
+    expect(sound.played).toEqual(['start', 'select']);
+    expect(sound.haptics).toEqual(['light']);
+  });
+
+  test('una casella lontana dal vuoto fa «blocked» con la vibrazione di avvertimento', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(farFromBlank));
+    expect(sound.played).toEqual(['start', 'blocked']);
+    expect(sound.haptics).toEqual(['warning']);
+  });
+
+  test('anche toccare il vuoto fa «blocked»', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(blank));
+    expect(sound.played).toEqual(['start', 'blocked']);
+  });
+
+  test('l\'Aiuto dato fa «select»; finiti gli aiuti fa «blocked» con il messaggio', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    for (let n = 0; n < 3; n++) await press('sliding-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select']);
+    await press('sliding-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select', 'blocked']);
+    expect(sound.haptics).toEqual(['light', 'light', 'light', 'warning']);
     expect(screen.getByTestId('sliding-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
   });
 });

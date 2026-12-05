@@ -3,6 +3,8 @@ import { serializeProgress } from '../application/progressCodec';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
 import { newProgress, type Progress } from '../domain/progress';
 import { createSudoku } from '../domain/sudokuPuzzle';
+import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
+import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
 import { SudokuScreen } from './SudokuScreen';
@@ -62,6 +64,14 @@ async function setup(coins = 3, extra: Partial<Progress> = {}, wrap: (store: Sav
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
+
+// Suoni e vibrazioni vanno a un servizio finto che li registra
+let sound = createFakeSoundService();
+beforeEach(() => {
+  sound = createFakeSoundService();
+  setSoundService(sound.service);
+});
+afterEach(() => setSoundService(null));
 
 describe('avvio', () => {
   test('toglie 1 ✨, la scrive subito e mostra la griglia 4×4 con le caselle date', async () => {
@@ -228,6 +238,68 @@ describe('aiuto', () => {
     for (let n = 0; n < 3; n++) await press('sudoku-hint');
     expect(screen.getByTestId('sudoku-hint').props.accessibilityLabel).toBe('Aiuto (0)');
     await press('sudoku-hint');
+    expect(screen.getByTestId('sudoku-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
+  });
+});
+
+describe('suoni e vibrazioni', () => {
+  test('all\'avvio suona «start» una volta sola e non vibra', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    expect(sound.played).toEqual(['start']);
+    expect(sound.haptics).toEqual([]);
+  });
+
+  test('una casella data non si sceglie e non suona; una vuota fa «select» con la vibrazione leggera', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(given));
+    expect(sound.played).toEqual(['start']);
+    await press(cell(blanks[0]));
+    expect(sound.played).toEqual(['start', 'select']);
+    expect(sound.haptics).toEqual(['light']);
+  });
+
+  test('un animale giusto fa «match_1» con la vibrazione leggera', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await fillCell(blanks[0]);
+    expect(sound.played).toEqual(['start', 'select', 'match_1']);
+    expect(sound.matches).toEqual([1]);
+    expect(sound.haptics).toEqual(['light', 'light']);
+  });
+
+  test('un animale sbagliato fa «blocked» con la vibrazione di avvertimento', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(blanks[0]));
+    await press(pick(wrongValue(blanks[0])));
+    expect(sound.played).toEqual(['start', 'select', 'blocked']);
+    expect(sound.haptics).toEqual(['light', 'warning']);
+  });
+
+  test('cancellare è silenzioso, come scegliere un animale senza una casella', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(pick(0));
+    expect(sound.played).toEqual(['start']);
+    await fillCell(blanks[0]);
+    await press(cell(blanks[0]));
+    const before = [...sound.played];
+    await press('sudoku-erase');
+    expect(sound.played).toEqual(before);
+    expect(isEmpty(blanks[0])).toBe(true);
+  });
+
+  test('l\'Aiuto dato fa «select»; finiti gli aiuti fa «blocked» con il messaggio', async () => {
+    expect(blanks.length).toBeGreaterThan(3);
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    for (let n = 0; n < 3; n++) await press('sudoku-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select']);
+    await press('sudoku-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select', 'blocked']);
+    expect(sound.haptics).toEqual(['light', 'light', 'light', 'warning']);
     expect(screen.getByTestId('sudoku-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
   });
 });

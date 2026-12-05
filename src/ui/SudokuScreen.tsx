@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
-import { PUZZLE_HINTS, starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
+import { starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
 import { SUDOKU_ERROR_MS, SUDOKU_WIN_DELAY_MS, canRefundSudoku, createSudoku, hintSudoku, isSudokuWon, placeValue, selectCell, type SudokuState } from '../domain/sudokuPuzzle';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
@@ -12,6 +12,7 @@ import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
+import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
 
 const GAP = 6;
@@ -40,10 +41,10 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
   const svgs = useTileSvgs();
   const palette = levelPalette(1);
   const [game, setGame] = useState<SudokuState>(() => createSudoku(difficulty, ANIMAL_DESIGNS, seed ?? Math.floor(Math.random() * 2 ** 31)));
-  const [note, setNote] = useState<string | null>(null);
   const [wrongCell, setWrongCell] = useState(-1);
   const session = usePuzzleSession({ id: 'sudoku', difficulty, store, progress, onProgress, onExit, canRefund: canRefundSudoku(game) });
-  const { phase, finish } = session;
+  const { phase, finish, audio } = session;
+  const { note, report } = usePuzzleHint(audio);
   const won = isSudokuWon(game);
   const playing = phase === 'playing' && !won;
 
@@ -59,19 +60,28 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
     return () => clearTimeout(timer);
   }, [won, phase, finish, game.errors, game.hintsUsed]);
 
+  /** Una casella data non si sceglie e non suona; le altre fanno `select`. */
+  const tapCell = (index: number) => {
+    if (game.fixed[index]) return;
+    audio.select();
+    setGame(selectCell(game, index));
+  };
+
+  /** Un animale giusto fa `match`, uno sbagliato `blocked`; cancellare è silenzioso. */
   const pick = (value: number) => {
     const next = placeValue(game, value);
     if (next === game) return;
     setGame(next);
-    if (next.errors > game.errors) setWrongCell(game.selected);
+    if (next.errors > game.errors) {
+      setWrongCell(game.selected);
+      audio.blocked();
+    } else if (value >= 0) audio.match();
   };
 
   const hint = () => {
     const next = hintSudoku(game);
-    if (next) {
-      setGame(next);
-      setNote(t('aidSudoku'));
-    } else if (game.hintsUsed >= PUZZLE_HINTS) setNote(t('aidNone'));
+    if (next) setGame(next);
+    report(next ? t('aidSudoku') : null, game.hintsUsed);
   };
 
   const cellW = Math.min(80, Math.floor((width - 2 * SIDE - 3 * GAP - SQUARE_GAP) / 4));
@@ -92,7 +102,7 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
                 return (
                   <Pressable
                     key={i}
-                    onPress={() => setGame((g) => selectCell(g, i))}
+                    onPress={() => tapCell(i)}
                     disabled={!playing}
                     style={[styles.cell, { width: cellW, height: cellH }, col === 1 ? styles.squareRight : null, game.fixed[i] ? styles.cellFixed : null, game.selected === i ? styles.cellSelected : null, wrong ? styles.cellWrong : null]}
                     accessibilityRole="button"

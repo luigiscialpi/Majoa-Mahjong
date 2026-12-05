@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import type { SaveStore } from '../application/saveStore';
 import { MEMORY_HINT_MS, MEMORY_LAYOUTS, MEMORY_MISMATCH_MS, canRefundMemory, createMemory, flipCard, hintMemory, isFaceUp, isMemoryWon, memoryPairs, memoryStars, settle, type MemoryState } from '../domain/memoryPuzzle';
 import type { Progress } from '../domain/progress';
-import { PUZZLE_HINTS, type PuzzleDifficulty } from '../domain/puzzles';
+import type { PuzzleDifficulty } from '../domain/puzzles';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
@@ -12,6 +12,7 @@ import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
+import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
 
 /** Dopo l'ultima coppia, prima dell'esito (`puzWin(st,700)` dell'originale). */
@@ -39,9 +40,9 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
   const svgs = useTileSvgs();
   const palette = levelPalette(1);
   const [game, setGame] = useState<MemoryState>(() => createMemory(difficulty, ANIMAL_DESIGNS, seed ?? Math.floor(Math.random() * 2 ** 31)));
-  const [note, setNote] = useState<string | null>(null);
   const session = usePuzzleSession({ id: 'memory', difficulty, store, progress, onProgress, onExit, canRefund: canRefundMemory(game) });
-  const { phase, finish } = session;
+  const { phase, finish, audio } = session;
+  const { note, report } = usePuzzleHint(audio);
 
   useEffect(() => {
     if (game.lock === 'none') return;
@@ -58,10 +59,20 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
 
   const hint = () => {
     const next = hintMemory(game);
-    if (next) {
-      setGame(next);
-      setNote(t('aidMemory'));
-    } else if (game.hintsUsed >= PUZZLE_HINTS) setNote(t('aidNone'));
+    if (next) setGame(next);
+    report(next ? t('aidMemory') : null, game.hintsUsed);
+  };
+
+  /** Ogni carta girata fa `select`; alla seconda si aggiunge `match` o `blocked` (e la vibrazione è solo quella dell'esito). */
+  const flip = (index: number) => {
+    const next = flipCard(game, index);
+    if (next === game) return;
+    setGame(next);
+    const second = game.up.length === 1;
+    audio.select(!second);
+    if (!second) return;
+    if (next.lock === 'mismatch') audio.blocked();
+    else audio.match();
   };
 
   const { columns, rows } = MEMORY_LAYOUTS[difficulty];
@@ -79,7 +90,7 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
               return (
                 <Pressable
                   key={i}
-                  onPress={() => setGame((g) => flipCard(g, i))}
+                  onPress={() => flip(i)}
                   disabled={phase !== 'playing'}
                   style={[styles.card, { width: cardW, height: cardH }, up ? styles.cardUp : styles.cardDown, game.matched[i] ? styles.cardDone : null]}
                   accessibilityRole="button"

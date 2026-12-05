@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { serializeProgress } from '../application/progressCodec';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
-import { createMemory, type MemoryState } from '../domain/memoryPuzzle';
+import { MEMORY_HINT_MS, MEMORY_MISMATCH_MS, createMemory, type MemoryState } from '../domain/memoryPuzzle';
 import { newProgress, type Progress } from '../domain/progress';
+import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
+import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
 import { MemoryScreen } from './MemoryScreen';
@@ -69,6 +71,14 @@ async function playAll() {
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
+
+// Suoni e vibrazioni vanno a un servizio finto che li registra
+let sound = createFakeSoundService();
+beforeEach(() => {
+  sound = createFakeSoundService();
+  setSoundService(sound.service);
+});
+afterEach(() => setSoundService(null));
 
 describe('avvio', () => {
   test('toglie 1 ✨, la scrive subito e mostra la griglia 3×4', async () => {
@@ -209,6 +219,95 @@ describe('aiuto', () => {
     }
     expect(screen.getByTestId('memory-hint').props.accessibilityLabel).toBe('Aiuto (0)');
     await press('memory-hint');
+    expect(screen.getByTestId('memory-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
+  });
+});
+
+describe('suoni e vibrazioni', () => {
+  test('all\'avvio suona «start» una volta sola e non vibra', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    expect(sound.played).toEqual(['start']);
+    expect(sound.haptics).toEqual([]);
+  });
+
+  test('senza ✨ la partita non parte e non suona', async () => {
+    await setup(0);
+    await screen.findByTestId('memory-notice');
+    expect(sound.played).toEqual([]);
+  });
+
+  test('la prima carta girata fa «select» con la vibrazione leggera', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    await press(card(0));
+    expect(sound.played).toEqual(['start', 'select']);
+    expect(sound.haptics).toEqual(['light']);
+  });
+
+  test('la seconda carta uguale fa «select» e «match_1», con una vibrazione sola per l\'esito', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    const [a, b] = pairs()[0];
+    await press(card(a));
+    await press(card(b));
+    expect(sound.played).toEqual(['start', 'select', 'select', 'match_1']);
+    expect(sound.matches).toEqual([1]);
+    expect(sound.haptics).toEqual(['light', 'light']);
+  });
+
+  test('la seconda carta diversa fa «select» e «blocked», con la vibrazione di avvertimento', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    const [a, b] = differentPair();
+    await press(card(a));
+    await press(card(b));
+    expect(sound.played).toEqual(['start', 'select', 'select', 'blocked']);
+    expect(sound.haptics).toEqual(['light', 'warning']);
+  });
+
+  test('una carta che non si può girare non suona: già girata, durante l\'attesa, già trovata', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    const [a, b] = differentPair();
+    await press(card(a));
+    await press(card(a));
+    expect(sound.played).toEqual(['start', 'select']);
+    await press(card(b));
+    const before = [...sound.played];
+    const other = [...board.cards.keys()].find((i) => i !== a && i !== b)!;
+    await press(card(other));
+    expect(sound.played).toEqual(before);
+    await wait(MEMORY_MISMATCH_MS);
+    const [c, d] = pairs()[0];
+    await press(card(c));
+    await press(card(d));
+    const afterMatch = [...sound.played];
+    await press(card(c));
+    expect(sound.played).toEqual(afterMatch);
+  });
+
+  test('l\'Aiuto dato fa «select» con la vibrazione leggera; durante la sua attesa un altro non suona', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    await press('memory-hint');
+    expect(sound.played).toEqual(['start', 'select']);
+    expect(sound.haptics).toEqual(['light']);
+    await press('memory-hint');
+    expect(sound.played).toEqual(['start', 'select']);
+  });
+
+  test('finiti gli aiuti: «blocked» con la vibrazione di avvertimento e il messaggio', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    for (let n = 0; n < 3; n++) {
+      await press('memory-hint');
+      await wait(MEMORY_HINT_MS);
+    }
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select']);
+    await press('memory-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select', 'blocked']);
+    expect(sound.haptics).toEqual(['light', 'light', 'light', 'warning']);
     expect(screen.getByTestId('memory-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
   });
 });

@@ -5,15 +5,22 @@ import { createMemorySaveStore, type SaveStore } from '../application/saveStore'
 import { createMissing, hintMissing, type MissingQuestion, type MissingState } from '../domain/missingPiece';
 import { newProgress, type Progress } from '../domain/progress';
 import type { PuzzleDifficulty } from '../domain/puzzles';
+import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
+import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_COLORS, ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
 import { MissingDrawing, MissingOption } from './MissingPictures';
 import { MissingScreen } from './MissingScreen';
+import { ShakeView } from './ShakeView';
 
 // Il canvas di Skia non si carica nei test: si controlla cosa riceve (disegno grande e risposte)
 jest.mock('./MissingPictures', () => ({ MissingDrawing: jest.fn(() => null), MissingOption: jest.fn(() => null) }));
 const drawingMock = MissingDrawing as unknown as jest.Mock<null, [Parameters<typeof MissingDrawing>[0]]>;
 const optionMock = MissingOption as unknown as jest.Mock<null, [Parameters<typeof MissingOption>[0]]>;
+
+// La scossa usa Reanimated, che i test non caricano: si controlla la chiave che riceve ogni risposta
+jest.mock('./ShakeView', () => ({ ShakeView: jest.fn(({ children }: { children: unknown }) => children) }));
+const shakeMock = ShakeView as unknown as jest.Mock<unknown, [{ shakeKey: number }]>;
 
 // Ogni disegno è un oggetto con il suo numero, così si vede quale animale arriva a ogni risposta
 const mockSvgs = Array.from({ length: 129 }, (_, id) => ({ id }));
@@ -39,6 +46,8 @@ const flashing = (i: number) => screen.getByTestId(option(i)).props.accessibilit
 const buttons = () => screen.getAllByTestId(/^missingPiece-option-\d+$/);
 /** Gli ultimi dati dati al disegno grande e a ciascuna risposta. */
 const drawingProps = () => drawingMock.mock.calls.slice(-1)[0][0];
+/** Quante volte ogni risposta ha scosso, nell'ultimo disegno. */
+const shakeKeys = () => shakeMock.mock.calls.slice(-buttons().length).map((call) => call[0].shakeKey);
 const optionProps = () => optionMock.mock.calls.slice(-buttons().length).map((call) => call[0]);
 const saved = async (store: SaveStore): Promise<Progress> => {
   const loaded = await store.loadProgress();
@@ -71,8 +80,17 @@ beforeEach(() => {
   jest.useFakeTimers();
   drawingMock.mockClear();
   optionMock.mockClear();
+  shakeMock.mockClear();
 });
 afterEach(() => jest.useRealTimers());
+
+// Suoni e vibrazioni vanno a un servizio finto che li registra
+let sound = createFakeSoundService();
+beforeEach(() => {
+  sound = createFakeSoundService();
+  setSoundService(sound.service);
+});
+afterEach(() => setSoundService(null));
 
 describe('avvio', () => {
   test('toglie 1 ✨, la scrive subito e mostra la prima domanda con due risposte', async () => {
@@ -351,6 +369,101 @@ describe('aiuto', () => {
     await wait(300);
     await act(async () => {});
     expect(screen.getByTestId('gift-body').props.children).toBe('★★☆\nPrima vittoria: +2 monete');
+  });
+});
+
+describe('suoni, vibrazioni e scossa', () => {
+  test('all\'avvio suona «start» una volta sola e non vibra; nessuna risposta scuote', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    expect(sound.played).toEqual(['start']);
+    expect(sound.haptics).toEqual([]);
+    expect(shakeKeys()).toEqual([0, 0]);
+  });
+
+  test('senza ✨ la partita non parte e non suona', async () => {
+    await setup(0);
+    await screen.findByTestId('missingPiece-notice');
+    expect(sound.played).toEqual([]);
+  });
+
+  test('una risposta giusta fa «match_1» con la vibrazione leggera e non scuote', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    await press(option(easy.questions[0].correct));
+    expect(sound.played).toEqual(['start', 'match_1']);
+    expect(sound.matches).toEqual([1]);
+    expect(sound.haptics).toEqual(['light']);
+    expect(shakeKeys()).toEqual([0, 0]);
+  });
+
+  test('una risposta sbagliata fa «blocked» con la vibrazione di avvertimento e scuote solo lei', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const bad = wrongOf(medium.questions[0]);
+    await press(option(bad));
+    expect(sound.played).toEqual(['start', 'blocked']);
+    expect(sound.haptics).toEqual(['warning']);
+    expect(shakeKeys()).toEqual(medium.questions[0].options.map((_, i) => (i === bad ? 1 : 0)));
+  });
+
+  test('toccare ancora lo stesso pezzo sbagliato suona e scuote di nuovo', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    const bad = wrongOf(easy.questions[0]);
+    await press(option(bad));
+    await press(option(bad));
+    expect(sound.played).toEqual(['start', 'blocked', 'blocked']);
+    expect(shakeKeys()[bad]).toBe(2);
+  });
+
+  test('con due risposte diverse sbagliate ognuna ha il suo conteggio', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const q0 = medium.questions[0];
+    const wrongs = q0.options.map((_, i) => i).filter((i) => i !== q0.correct);
+    await press(option(wrongs[0]));
+    await press(option(wrongs[1]));
+    await press(option(wrongs[1]));
+    const keys = shakeKeys();
+    expect(keys[wrongs[0]]).toBe(1);
+    expect(keys[wrongs[1]]).toBe(2);
+    expect(keys[q0.correct]).toBe(0);
+  });
+
+  test('nella domanda dopo le risposte non scuotono da sole', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    await press(option(wrongOf(medium.questions[0])));
+    await press(option(medium.questions[0].correct));
+    await wait(650);
+    expect(info()).toBe('Domanda 2/4');
+    expect(shakeKeys().reduce((a, b) => a + b, 0)).toBe(1);
+  });
+
+  test('una risposta tolta dall\'Aiuto e le altre durante la pausa dopo la giusta non suonano né scuotono', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    const q0 = medium.questions[0];
+    const removed = hintMissing(medium)!.removed[0];
+    await press('missingPiece-hint');
+    await press(option(removed));
+    expect(sound.played).toEqual(['start', 'select']);
+    await press(option(q0.correct));
+    await press(option(wrongOf(q0)));
+    expect(sound.played).toEqual(['start', 'select', 'match_1']);
+    expect(shakeKeys().reduce((a, b) => a + b, 0)).toBe(0);
+  });
+
+  test('l\'Aiuto dato fa «select»; finiti gli aiuti fa «blocked» con il messaggio', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    for (let n = 0; n < 3; n++) await press('missingPiece-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select']);
+    await press('missingPiece-hint');
+    expect(sound.played).toEqual(['start', 'select', 'select', 'select', 'blocked']);
+    expect(sound.haptics).toEqual(['light', 'light', 'light', 'warning']);
+    expect(screen.getByTestId('missingPiece-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
   });
 });
 

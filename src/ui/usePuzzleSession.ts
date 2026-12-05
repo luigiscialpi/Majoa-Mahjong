@@ -5,6 +5,7 @@ import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
 import type { PuzzleDifficulty, PuzzleId } from '../domain/puzzles';
 import type { Stars } from '../domain/stars';
+import { usePuzzleAudio, type PuzzleAudio } from './usePuzzleAudio';
 
 export type PuzzlePhase = 'starting' | 'playing' | 'no-coins' | 'failed';
 
@@ -30,11 +31,13 @@ export type PuzzleSession = {
   finish: (stars: Stars, usedHint: boolean) => void;
   /** Esce: con `canRefund` rende prima la ✨ e la scrive. Vale una volta sola. */
   exit: () => Promise<void>;
+  /** Suoni e vibrazioni; `start` suona da solo quando la partita parte. */
+  audio: PuzzleAudio;
 };
 
 /**
  * Parte comune di tutti i rompicapi (`puzzleFlow.ts` dentro una schermata): paga la ✨ all'avvio una volta sola, tiene
- * le ✨ aggiornate, registra la vittoria, rimborsa all'uscita e intercetta il tasto Indietro di sistema.
+ * le ✨ aggiornate, registra la vittoria, rimborsa all'uscita, intercetta il tasto Indietro di sistema e suona all'avvio.
  */
 export function usePuzzleSession({ id, difficulty, store, progress, onProgress, onExit, canRefund }: PuzzleSessionOptions): PuzzleSession {
   const [phase, setPhase] = useState<PuzzlePhase>('starting');
@@ -43,6 +46,7 @@ export function usePuzzleSession({ id, difficulty, store, progress, onProgress, 
   const begun = useRef(false);
   const finished = useRef(false);
   const left = useRef(false);
+  const audio = usePuzzleAudio(phase);
 
   useEffect(() => {
     if (begun.current) return;
@@ -87,5 +91,5 @@ export function usePuzzleSession({ id, difficulty, store, progress, onProgress, 
     return () => subscription.remove();
   }, [exit]);
 
-  return { phase, coins: current.coins, result, finish, exit };
+  return { phase, coins: current.coins, result, finish, exit, audio };
 }

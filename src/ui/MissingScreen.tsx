@@ -3,12 +3,14 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 import type { SaveStore } from '../application/saveStore';
 import { MISSING_CORRECT_MS, MISSING_ERROR_MS, MISSING_WIN_DELAY_MS, advanceMissing, canRefundMissing, createMissing, hintMissing, isMissingWon, pickOption, type MissingState } from '../domain/missingPiece';
 import type { Progress } from '../domain/progress';
-import { PUZZLE_HINTS, starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
+import { starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
 import { ANIMAL_COLORS, ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
 import { MissingDrawing, MissingOption } from './MissingPictures';
 import { PuzzleFrame } from './PuzzleFrame';
+import { ShakeView } from './ShakeView';
 import { useTileSvgs } from './svgs';
+import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
 
 const SIDE = 16;
@@ -42,11 +44,13 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
   const { width } = useWindowDimensions();
   const svgs = useTileSvgs();
   const [game, setGame] = useState<MissingState>(() => createMissing(difficulty, ANIMAL_DESIGNS, ANIMAL_COLORS, seed ?? Math.floor(Math.random() * 2 ** 31)));
-  const [note, setNote] = useState<string | null>(null);
   /** La risposta sbagliata che lampeggia in rosso. */
   const [wrong, setWrong] = useState(-1);
+  /** Quante volte ogni risposta è stata sbagliata: a ogni aumento scuote. */
+  const [shakes, setShakes] = useState<readonly number[]>([]);
   const session = usePuzzleSession({ id: 'missingPiece', difficulty, store, progress, onProgress, onExit, canRefund: canRefundMissing(game) });
-  const { phase, finish } = session;
+  const { phase, finish, audio } = session;
+  const { note, report } = usePuzzleHint(audio);
   const won = isMissingWon(game);
   const total = game.questions.length;
   // A partita vinta resta la domanda dell'ultima risposta
@@ -70,19 +74,22 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
     return () => clearTimeout(timer);
   }, [won, phase, finish, game.errors, game.hintsUsed]);
 
+  /** Una risposta giusta fa `match`; una sbagliata `blocked`, lampeggia in rosso e scuote. */
   const pick = (index: number) => {
     const next = pickOption(game, index);
     if (next === game) return;
     setGame(next);
-    if (next.errors > game.errors) setWrong(index);
+    if (next.errors > game.errors) {
+      setWrong(index);
+      setShakes((all) => Object.assign([...all], { [index]: (all[index] ?? 0) + 1 }));
+      audio.blocked();
+    } else audio.match();
   };
 
   const hint = () => {
     const next = hintMissing(game);
-    if (next) {
-      setGame(next);
-      setNote(t('aidMissing'));
-    } else if (game.hintsUsed >= PUZZLE_HINTS) setNote(t('aidNone'));
+    if (next) setGame(next);
+    report(next ? t('aidMissing') : null, game.hintsUsed);
   };
 
   const panel = Math.min(width * DRAWING_SHARE, DRAWING_MAX);
@@ -103,19 +110,20 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
             const good = i === question.correct && (game.lock === 'correct' || won);
             const bad = wrong === i;
             return (
-              <Pressable
-                key={i}
-                onPress={() => pick(i)}
-                disabled={phase !== 'playing' || out}
-                style={[styles.option, { width: cell, height: cell }, out ? styles.optionOut : null, good ? styles.optionGood : null, bad ? styles.optionBad : null]}
-                accessibilityRole="button"
-                accessibilityLabel={t('pzAnimal', { n: i + 1 })}
-                accessibilityState={{ disabled: out, selected: good }}
-                accessibilityValue={bad ? { text: t('pzWrong') } : undefined}
-                testID={`missingPiece-option-${i}`}
-              >
-                <MissingOption svg={svgs?.[design] ?? null} size={cell - 2 * OPTION_PAD} question={question} />
-              </Pressable>
+              <ShakeView key={i} shakeKey={shakes[i] ?? 0}>
+                <Pressable
+                  onPress={() => pick(i)}
+                  disabled={phase !== 'playing' || out}
+                  style={[styles.option, { width: cell, height: cell }, out ? styles.optionOut : null, good ? styles.optionGood : null, bad ? styles.optionBad : null]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('pzAnimal', { n: i + 1 })}
+                  accessibilityState={{ disabled: out, selected: good }}
+                  accessibilityValue={bad ? { text: t('pzWrong') } : undefined}
+                  testID={`missingPiece-option-${i}`}
+                >
+                  <MissingOption svg={svgs?.[design] ?? null} size={cell - 2 * OPTION_PAD} question={question} />
+                </Pressable>
+              </ShakeView>
             );
           })}
         </View>
