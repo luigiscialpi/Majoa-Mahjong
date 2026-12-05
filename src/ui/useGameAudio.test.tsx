@@ -1,15 +1,19 @@
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
+import { createMemorySettingsStore } from '../application/settingsStore';
 import type { Feedback, Phase } from '../application/session';
+import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
 import { createFakeSoundService as createMockService } from '../infrastructure/audio/fakeSoundService';
-import type { SoundService } from '../infrastructure/audio/soundService';
+import { setSoundService, type SoundService } from '../infrastructure/audio/soundService';
+import { SettingsProvider } from './SettingsProvider';
 import { useGameAudio } from './useGameAudio';
-
 
 function Harness(props: {
   feedback: Feedback | null;
   seq: number;
   phase: Phase;
   revealingCount?: number;
+  soundEnabled?: boolean;
+  hapticsEnabled?: boolean;
   service: SoundService;
   now?: () => number;
 }) {
@@ -90,5 +94,65 @@ describe('useGameAudio', () => {
 
     await rerender(<Harness feedback={null} seq={1} phase="playing" service={service} revealingCount={2} />);
     expect(played).toContain('fog');
+  });
+});
+
+describe('preferenze di suono e vibrazione', () => {
+  afterEach(() => setSoundService(null));
+
+  // Come `GameScreen`: nessuna preferenza passata, il servizio è quello dell'app
+  function GameProbe() {
+    useGameAudio({ feedback: null, seq: 0, phase: 'playing' });
+    return null;
+  }
+  function Shell({ inGame }: { inGame: boolean }) {
+    return inGame ? <GameProbe /> : null;
+  }
+
+  /** Le impostazioni salvate si caricano, poi si apre la partita. */
+  async function openGame(saved: Partial<Settings>) {
+    const fake = createMockService();
+    setSoundService(fake.service);
+    const store = createMemorySettingsStore({ ...DEFAULT_SETTINGS, ...saved });
+    const { rerender } = await render(
+      <SettingsProvider store={store}>
+        <Shell inGame={false} />
+      </SettingsProvider>,
+    );
+    await act(async () => {});
+    expect([fake.service.isSoundEnabled(), fake.service.isHapticsEnabled()]).toEqual([saved.sound ?? true, saved.vibration ?? true]);
+    await rerender(
+      <SettingsProvider store={store}>
+        <Shell inGame />
+      </SettingsProvider>,
+    );
+    return fake;
+  }
+
+  test('suono e vibrazione spenti nelle Impostazioni restano spenti quando si apre la partita', async () => {
+    const fake = await openGame({ sound: false, vibration: false });
+    expect(fake.service.isSoundEnabled()).toBe(false);
+    expect(fake.service.isHapticsEnabled()).toBe(false);
+  });
+
+  test('se è spento solo il suono, la vibrazione resta accesa e il suono spento', async () => {
+    const fake = await openGame({ sound: false });
+    expect([fake.service.isSoundEnabled(), fake.service.isHapticsEnabled()]).toEqual([false, true]);
+  });
+
+  test('se è spenta solo la vibrazione, il suono resta acceso e la vibrazione spenta', async () => {
+    const fake = await openGame({ vibration: false });
+    expect([fake.service.isSoundEnabled(), fake.service.isHapticsEnabled()]).toEqual([true, false]);
+  });
+
+  test('accesi restano accesi', async () => {
+    const fake = await openGame({});
+    expect([fake.service.isSoundEnabled(), fake.service.isHapticsEnabled()]).toEqual([true, true]);
+  });
+
+  test('chi passa le preferenze a mano le applica ancora', async () => {
+    const fake = createMockService();
+    await render(<Harness feedback={null} seq={0} phase="playing" service={fake.service} soundEnabled={false} hapticsEnabled={false} />);
+    expect([fake.service.isSoundEnabled(), fake.service.isHapticsEnabled()]).toEqual([false, false]);
   });
 });

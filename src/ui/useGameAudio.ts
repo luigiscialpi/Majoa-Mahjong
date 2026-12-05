@@ -8,6 +8,7 @@ export type GameAudioInput = {
   seq: number;
   phase: Phase;
   revealingCount?: number;
+  /** Se assente, il servizio resta com'è: suono e vibrazione li imposta `SettingsProvider` dalle Impostazioni. */
   soundEnabled?: boolean;
   hapticsEnabled?: boolean;
   service?: SoundService;
@@ -23,8 +24,8 @@ export function useGameAudio({
   seq,
   phase,
   revealingCount = 0,
-  soundEnabled = true,
-  hapticsEnabled = true,
+  soundEnabled,
+  hapticsEnabled,
   service = getSoundService(),
   now = Date.now,
 }: GameAudioInput) {
@@ -32,10 +33,10 @@ export function useGameAudio({
   const mounted = useRef(false);
   const prevPhase = useRef(phase);
 
-  // Aggiorna le preferenze di suono e aptica
+  // Applica le preferenze solo se passate: non riaccende ciò che le Impostazioni hanno spento
   useEffect(() => {
-    service.setSoundEnabled(soundEnabled);
-    service.setHapticsEnabled(hapticsEnabled);
+    if (soundEnabled !== undefined) service.setSoundEnabled(soundEnabled);
+    if (hapticsEnabled !== undefined) service.setHapticsEnabled(hapticsEnabled);
   }, [service, soundEnabled, hapticsEnabled]);
 
   // Suono di avvio al montaggio della partita
