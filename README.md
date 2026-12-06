@@ -150,7 +150,7 @@ La verifica distingue ciò che è provato da ciò che non lo è: dichiararlo è 
 | Prototipo S2 (audio) | `expo-audio` e `expo-haptics`, 24 campioni WAV da Chromium, benchmark latenza e combo (`prototipi/s2-audio/README.md`) | verificato su un dispositivo Android con `--no-dev --minify`; latenza combo e polifonia ok, decisione confermata |
 | Prototipo S5 (OTA e salvataggi) | Node, 5 test, `expo-updates`, simulazione ripristino e validatore append-only (`prototipi/s5-ota/README.md`) | verificato: 5 test automatici passati; regole 1-4 confermate, gestione sicura di integrità e scarto |
 | Prototipo S3 (layout e blocco tablet) | Node, 6 test, config plugin `appCategory="game"`, simulazione colonna 3:4 e tetto tessere (`prototipi/s3-layout/README.md`) | verificato: 6 test passati; plugin validato su prebuild; layout 3:4 e tetto tessere a 60 dp verificati (iOS non prioritario) |
-| UI, audio, annunci, tablet | prova manuale su dispositivo | schermata home, mappa, numerazione 141-160 e tavola generata del livello 141 provate sul Galaxy A36; audio e vibrazione già provati; Impostazioni, annunci e tablet da verificare |
+| UI, audio, annunci, tablet | prova manuale su dispositivo | schermata home, mappa, numerazione 141-160, tavola generata del livello 141, P9 (parziale), P14 (passi 1-8) e P15 passo 7 provati sul Galaxy A36; audio/vibrazione reali, Impostazioni, annunci e tablet da verificare |
 | Descrizione dell'originale | lettura del codice ed esecuzione in Chromium; 142 controlli della suite in 8 sezioni su 25 | verificato in parte (`docs/gioco-originale.md`, «Verifica») |
 
 ## 7. Capitoli di approfondimento

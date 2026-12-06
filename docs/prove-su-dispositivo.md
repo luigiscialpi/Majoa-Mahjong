@@ -67,7 +67,7 @@ Da fare. Si apre dalla scheda Giochi (P9) o, per automatizzare, con il link: `ad
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà (il costo è già scritto). Automatizzabile: in gran parte (`resource-id` `memory-card-N`, `memory-hint`, `memory-back`, `memory-attempts`; per trovare le coppie serve lo screenshot o l'aiuto, perché i disegni sono immagini).
 
 ### P9. Scheda Giochi (patch 0203)
-Da fare.
+Parziale: passi 1–2 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); restano da fare i passi 3–5 (0 ✨, cambio lingua).
 1. Toccare «Giochi» nella barra: titolo «Giochi», le ✨ a destra, dieci righe con i nomi dell'originale (Memory, Pezzo mancante, Sudoku degli animali, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie, Cerca parole, Unisci i puntini).
 2. Memory, Pezzo mancante, Sudoku e Puzzle scorrevole hanno i pulsanti «Facile», «Medio» e «Difficile», ognuno con le stelle migliori (☆☆☆ se mai vinto); gli altri sei dicono «In arrivo» e non rispondono al tocco.
 3. Toccare «Facile»: si apre Memory 3×4 e le ✨ calano di 1; vincere e tornare indietro: sulla scheda le stelle e le ✨ sono aggiornate.
@@ -118,7 +118,7 @@ Da fare.
 Atteso: il disegno entra nella carta senza sbavature e le finestre non restano bloccate. Automatizzabile: in parte (`resource-id` `gift-title`, `gift-body`, `gift-ok`, `new-card-mascot`; il disegno si vede solo con lo screenshot).
 
 ### P14. Pezzo mancante (patch 0219)
-Da fare. Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, che con Skia non si vede nei test: il ritaglio di ogni risposta e il buco del disegno grande. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=missingPiece&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
+Quasi completa: passi 1–8 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); resta da fare il passo 9 (`coins: 0`). Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, che con Skia non si vede nei test: il ritaglio di ogni risposta e il buco del disegno grande. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=missingPiece&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
 1. Il costo: all'apertura le ✨ calano di 1 e `majoa.db` lo mostra subito. La cornice è la stessa di Memory (P8); compare «Domanda 1/3» (4 in Medio, 5 in Difficile).
 2. In alto il disegno grande: un animale con un quadrato viola dal bordo tratteggiato chiaro e un «?» al centro, largo il 70% dello schermo (al massimo circa 260 dp). Sotto le risposte: 2 in Facile, 4 in Medio (due colonne) e 6 in Difficile (tre colonne), larghe al massimo circa 340 dp in tutto.
 3. Ogni risposta mostra una parte di un animale, ingrandita fino a riempire il riquadro; quella giusta deve essere esattamente ciò che manca nel buco (stessi colori e stesso tratto, senza bordi tagliati né spostamenti), le altre sono lo stesso punto di animali di colore diverso.
@@ -131,7 +131,7 @@ Da fare. Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, 
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà e il «?» ben leggibile al centro del buco. Automatizzabile: in parte (`resource-id` `missingPiece-option-N`, `missingPiece-question`, `missingPiece-hint`, `missingPiece-back`, `missingPiece-coins`, `missingPiece-note`); per sapere quale risposta è giusta serve lo screenshot, oppure in Facile un Aiuto, che toglie l'unica sbagliata e lascia la giusta (con il tetto di 2 stelle); la correttezza del ritaglio si vede solo con lo screenshot.
 
 ### P15. Suoni, vibrazioni e scossa dei rompicapi (patch 0221 e 0222)
-Da fare, sul telefono con suono e vibrazione accesi nelle Impostazioni e il volume da metà in su. Si sente e si sente sotto le dita: non si automatizza, e nei test suono, vibrazione e scossa sono simulati.
+Parziale: passo 7 (Impostazioni spente) verificato il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); restano da fare i passi 1–6 e 8 sul telefono con suono e vibrazione accesi nelle Impostazioni e il volume da metà in su. Si sente e si sente sotto le dita: non si automatizza, e nei test suono, vibrazione e scossa sono simulati.
 1. Apertura: all'apertura di ogni rompicapio (P9) suona `start` una volta sola e non vibra; senza ✨ non parte e non suona.
 2. Memory: ogni carta girata fa `select` con una vibrazione leggera; la seconda uguale aggiunge `match_1` e la seconda diversa `blocked` con la vibrazione di avvertimento, più marcata; nelle carte già girate, durante l'attesa e sulle trovate c'è silenzio; l'Aiuto fa `select`, il quarto fa `blocked` con «Non ci sono più aiuti per questo rompicapo».
 3. Pezzo mancante: la giusta fa `match_1`; la sbagliata fa `blocked` e la sola risposta toccata scuote a destra e a sinistra di circa 5 px per 0,4 s mentre lampeggia in rosso, senza spostare le altre; toccando di nuovo lo stesso pezzo suona e scuote ancora; nella pausa dopo una giusta e sulle risposte spente dall'Aiuto c'è silenzio.
