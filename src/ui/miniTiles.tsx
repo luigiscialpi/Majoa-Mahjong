@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Image, PixelRatio, StyleSheet, View } from 'react-native';
-import { Group, ImageFormat, drawAsImage, matchFont, type SkFont, type SkSVG } from '@shopify/react-native-skia';
+import { Group, ImageFormat, ImageSVG, drawAsImage, matchFont, rect as clipRect, type SkFont, type SkSVG } from '@shopify/react-native-skia';
 import type { Palette } from '../infrastructure/content/legacyThemes';
 import type { BarSlot } from './selectionBarView';
-import { StaticTile } from './tile';
+import { StaticTile, designBox } from './tile';
 
 /** La faccia della miniatura nella barra (`.sbslot .mt`, riga 196 dell'originale: 42×54, raggio 9) e il margine per il bordo laterale. */
 export const MINI_FACE = { w: 42, h: 54, radius: 9 } as const;
@@ -12,7 +12,9 @@ export const MINI_PAD = 6;
 export const MINI_RECENT = { w: 24, h: 31 } as const;
 
 const cache = new Map<string, Promise<string | null>>();
-const miniKey = (slot: BarSlot, palette: Palette) => `${slot}|${palette[3]}|${palette[4]}`;
+type FlatSize = { w: number; h: number };
+const miniKey = (slot: BarSlot, palette: Palette, flat?: FlatSize) =>
+  flat ? `flat|${slot}|${Math.ceil(flat.w)}x${Math.ceil(flat.h)}` : `${slot}|${palette[3]}|${palette[4]}`;
 
 function markFont(): SkFont | null {
   try {
@@ -27,23 +29,45 @@ function markFont(): SkFont | null {
  * della tavola, quindi con lo stesso corpo, la stessa faccia nascosta o nebbiosa: un `<Image>` non costa una superficie GPU
  * per casella (`docs/rendering.md`). `null` se manca il disegno o non si disegna: la casella allora resta crema.
  */
-export function loadMiniTileUri(slot: BarSlot, svg: SkSVG | null, palette: Palette): Promise<string | null> {
+export function loadMiniTileUri(slot: BarSlot, svg: SkSVG | null, palette: Palette, flat?: FlatSize): Promise<string | null> {
   if (typeof slot === 'number' && !svg) return Promise.resolve(null); // il disegno non è (ancora) caricato: niente in cache
-  const key = miniKey(slot, palette);
+  const key = miniKey(slot, palette, flat);
   let loading = cache.get(key);
   if (!loading) {
     loading = (async () => {
       try {
         const dpr = PixelRatio.get();
-        const size = { width: Math.ceil((MINI_FACE.w + MINI_PAD) * dpr), height: Math.ceil((MINI_FACE.h + MINI_PAD) * dpr) };
-        const rect = { x: 0, y: 0, w: MINI_FACE.w, h: MINI_FACE.h };
-        const status = { locked: slot === 'locked', fog: slot === 'fog', gold: false, match: false };
-        const image = await drawAsImage(
+        const w = flat ? flat.w : MINI_FACE.w + MINI_PAD;
+        const h = flat ? flat.h : MINI_FACE.h + MINI_PAD;
+        const size = { width: Math.ceil(w * dpr), height: Math.ceil(h * dpr) };
+        const node = flat ? (
+          (() => {
+            const box = designBox(0, 0, flat.w, flat.h);
+            return (
+              <Group transform={[{ scale: dpr }]}>
+                <Group clip={clipRect(box.x, box.y, box.width, box.height)}>
+                  <Group transform={[{ translateX: box.x }, { translateY: box.y }]}>
+                    <ImageSVG svg={svg} width={box.width} height={box.height} />
+                  </Group>
+                </Group>
+              </Group>
+            );
+          })()
+        ) : (
           <Group transform={[{ scale: dpr }]}>
-            <StaticTile rect={rect} radius={MINI_FACE.radius} svg={svg} shadow={false} body={null} palette={palette} status={status} font={markFont()} />
-          </Group>,
-          size,
+            <StaticTile
+              rect={{ x: 0, y: 0, w: MINI_FACE.w, h: MINI_FACE.h }}
+              radius={MINI_FACE.radius}
+              svg={svg}
+              shadow={false}
+              body={null}
+              palette={palette}
+              status={{ locked: slot === 'locked', fog: slot === 'fog', gold: false, match: false }}
+              font={markFont()}
+            />
+          </Group>
         );
+        const image = await drawAsImage(node, size);
         return image ? `data:image/png;base64,${image.encodeToBase64(ImageFormat.PNG, 100)}` : null;
       } catch {
         return null;
@@ -55,31 +79,35 @@ export function loadMiniTileUri(slot: BarSlot, svg: SkSVG | null, palette: Palet
 }
 
 /** La miniatura di una casella, oppure `null` finché non è pronta: un'immagine di una casella di prima non si mostra mai al suo posto. */
-function useMiniTileUri(slot: BarSlot, svgs: readonly (SkSVG | null)[], palette: Palette): string | null {
+function useMiniTileUri(slot: BarSlot, svgs: readonly (SkSVG | null)[], palette: Palette, flat?: FlatSize): string | null {
   const [loaded, setLoaded] = useState<{ key: string; uri: string | null } | null>(null);
   const svg = typeof slot === 'number' ? (svgs[slot] ?? null) : null;
-  const key = miniKey(slot, palette);
+  const key = miniKey(slot, palette, flat);
+  const fw = flat?.w;
+  const fh = flat?.h;
   useEffect(() => {
     let cancelled = false;
-    loadMiniTileUri(slot, svg, palette).then((uri) => {
+    loadMiniTileUri(slot, svg, palette, fw !== undefined && fh !== undefined ? { w: fw, h: fh } : undefined).then((uri) => {
       if (!cancelled) setLoaded({ key, uri });
     });
     return () => {
       cancelled = true;
     };
-  }, [slot, svg, palette, key]);
+  }, [slot, svg, palette, key, fw, fh]);
   return loaded?.key === key ? loaded.uri : null;
 }
 
-type MiniTileProps = { slot: BarSlot; svgs: readonly (SkSVG | null)[]; palette: Palette; width: number; height: number; testID?: string };
+type MiniTileProps = { slot: BarSlot; svgs: readonly (SkSVG | null)[]; palette: Palette; width: number; height: number; flat?: boolean; testID?: string };
 
-/** Una tessera in miniatura; decorativa (il nome è nel testo della barra). La crema sotto copre il tempo del disegno. */
-export function MiniTile({ slot, svgs, palette, width, height, testID }: MiniTileProps) {
-  const uri = useMiniTileUri(slot, svgs, palette);
+/** Una tessera in miniatura; decorativa (il nome è nel testo della barra). Con `flat` disegna solo il vettore centrato senza corpo 3D. */
+export function MiniTile({ slot, svgs, palette, width, height, flat, testID }: MiniTileProps) {
+  const uri = useMiniTileUri(slot, svgs, palette, flat ? { w: width, h: height } : undefined);
   const k = width / MINI_FACE.w;
+  const imgW = flat ? width : (MINI_FACE.w + MINI_PAD) * k;
+  const imgH = flat ? height : (MINI_FACE.h + MINI_PAD) * k;
   return (
     <View style={{ width, height }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
-      {uri ? <Image source={{ uri }} style={[styles.image, { width: (MINI_FACE.w + MINI_PAD) * k, height: (MINI_FACE.h + MINI_PAD) * k }]} /> : null}
+      {uri ? <Image source={{ uri }} style={[styles.image, { width: imgW, height: imgH }]} /> : null}
     </View>
   );
 }

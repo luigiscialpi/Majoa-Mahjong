@@ -98,7 +98,7 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
                   accessibilityState={{ selected: up }}
                   testID={`memory-card-${i}`}
                 >
-                  {up ? <MiniTile slot={game.cards[i]} svgs={svgs ?? []} palette={palette} width={cardW} height={cardH} /> : <Text style={styles.cardBack}>?</Text>}
+                  {up ? <MiniTile slot={game.cards[i]} svgs={svgs ?? []} palette={palette} width={cardW} height={cardH} flat /> : <Text style={styles.cardBack}>?</Text>}
                 </Pressable>
               );
             })}
@@ -114,7 +114,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: GAP, justifyContent: 'center' },
   card: { borderRadius: 9, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cardDown: { backgroundColor: colors.panel, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)' },
-  cardUp: { backgroundColor: '#fbf6e6' },
+  // borderWidth esplicito (0 invece di ometterlo): su Android Fabric togliere borderWidth con overflow:'hidden' lascia NaN in BorderInsets e ritaglia i figli
+  cardUp: { backgroundColor: '#fbf6e6', borderWidth: 0, borderColor: 'transparent' },
   cardDone: { opacity: 0.9 },
   cardBack: { fontFamily: fontFamilies.title, fontSize: 28, color: colors.accent },
 });

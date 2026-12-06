@@ -152,4 +152,12 @@ describe('MiniTile', () => {
     await render(<MiniTile slot={14} svgs={svgs} palette={palette} width={MINI_FACE.w} height={MINI_FACE.h} testID="mini-deco" />);
     expect(screen.getByTestId('mini-deco', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
   });
+
+  test('con flat disegna alla misura esatta senza il margine del bordo 3D', async () => {
+    const draw = jest.spyOn(Skia, 'drawAsImage').mockResolvedValue(image('RkxBVA==') as never);
+    await render(<MiniTile slot={15} svgs={svgs} palette={palette} width={112} height={144} flat />);
+    await settle();
+    expect(draw).toHaveBeenCalledWith(expect.anything(), { width: 224, height: 288 });
+    expect(shown()[0].props.style).toContainEqual({ width: 112, height: 144 });
+  });
 });
