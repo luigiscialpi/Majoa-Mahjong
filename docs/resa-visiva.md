@@ -130,7 +130,7 @@ Per ogni tappa: portare, confrontare con le catture, registrare l'esito nell'inv
 | `HC`, `HC_DIM`, `StaticTile`, `TileBody` | `src/ui/tile.tsx` | Corpo e facce in alto contrasto, tratteggio delle bloccate |
 | `selectionView`, `transientView`, `barName` | `src/ui/selectionBarView.ts` | Barra delle tessere selezionate: cosa mostra e per quanto, tutto puro |
 | `useSelectionBar` | `src/ui/useSelectionBar.ts` | Selezione corrente, esito passeggero e ultimi abbinamenti; non si salva |
-| `SelectionBar`, `MiniTile`, `loadMiniTileUri` | `src/ui/SelectionBar.tsx`, `src/ui/miniTiles.tsx` | La barra; miniature PNG create una volta con `StaticTile` |
+| `SelectionBar`, `MiniTile`, `loadMiniTileUri` | `src/ui/SelectionBar.tsx`, `src/ui/miniTiles.tsx` | La barra; miniature PNG create una volta con `StaticTile`; con `flat` (carte di Memory) il solo disegno centrato alla misura esatta, senza il corpo 3D |
 | `finaleOf` | `src/application/finale.ts` | Quali livelli sono finali (20, 40, 50, 60, 70, 80, 90, 100), come in `win` dell'originale |
 | `fireworks.ts` | `src/ui/fireworks.ts` | Fuochi d'artificio: spettacolo (`makeShow`), orologio a passi (`advanceClock`) e disegno a lotti (`drawFireworks`), tutto puro; budget in `BUDGET` |
 | `FireworksLayer` | `src/ui/FireworksLayer.tsx` | Canvas dei fuochi dietro la scheda di vittoria, un `Picture` con target di 60 aggiornamenti al secondo |

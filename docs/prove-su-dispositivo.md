@@ -57,6 +57,7 @@ Atteso: nessun arresto; se compare, conservare lo stack completo e la versione d
 Da fare, una riga ciascuna: difficoltà nelle Impostazioni (sei profili, punti ●○ e nota sulla Modalità comoda), daltonismo e alto contrasto in partita, evidenzia-uguali acceso di base e spegnibile, lingue IT/EN/FR dalla mappa, audio e vibrazione. Esito atteso: come nelle tabelle di `docs/resa-visiva.md`. Automatizzabile: parziale (screenshot da confrontare a occhio).
 
 ### P8. Memory (patch 0201)
+Difetto B1, visto il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `aca5bed`) in Memory Facile: le carte girate restavano bianche anche ai giri successivi (circa 1,4 s a 60 fps, fino al rigiro), senza errori in `ReactNativeJS` né nei crash; le caselle date del Sudoku non lo mostravano. Causa: su Android Fabric una vista con `overflow: 'hidden'` e senza `borderWidth` ritaglia i figli (`NaN` nei `BorderInsets`), e `cardUp` non aveva il `borderWidth`. Corretto in `023814d` (con la miniatura `flat` per Memory) e, per le altre viste con `overflow: 'hidden'`, nella 0224 (P16); da riprovare sul telefono (passo 7).
 Da fare. Si apre dalla scheda Giochi (P9) o, per automatizzare, con il link: `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=memory&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
 1. Il costo: all'apertura le ✨ calano di 1 e `majoa.db` lo mostra subito (`progress.coins`). Griglie: facile 3×4, medio 4×4, difficile 4×5; carte larghe circa 70-100 dp, senza uscire dallo schermo.
 2. Due carte uguali restano girate, due diverse si rigirano dopo circa 0,8 s e nel frattempo le altre carte non si girano; «Tentativi» sale a ogni coppia girata.
@@ -64,10 +65,11 @@ Da fare. Si apre dalla scheda Giochi (P9) o, per automatizzare, con il link: `ad
 4. Vittoria: dopo circa 0,7 s compare «Bravo!» con le stelle (3 fino a metà coppie di errori, 2 fino a un numero di errori uguale alle coppie, poi 1) e «+2 ✨» solo alla prima vittoria della coppia gioco e difficoltà; `progress.puzzles` ha la chiave `memory:easy` con le stelle migliori.
 5. Uscita: con il tasto ‹ o con il tasto Indietro di sistema, prima di ogni tentativo la ✨ torna (anche con una carta girata); dopo un tentativo no.
 6. Senza ✨: con `coins` a 0 nel database (documento v4 `{"version":4,"levels":{},"coins":0,"giftsOpened":[],"giftCards":[],"puzzles":{}}`) compare l'avviso e nessuna carta.
+7. Le carte girate mostrano il disegno dell'animale al centro su fondo crema, senza bianco, a ogni giro (prima carta, seconda e rigirate) in Facile, Medio e Difficile (difetto B1, sotto).
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà (il costo è già scritto). Automatizzabile: in gran parte (`resource-id` `memory-card-N`, `memory-hint`, `memory-back`, `memory-attempts`; per trovare le coppie serve lo screenshot o l'aiuto, perché i disegni sono immagini).
 
 ### P9. Scheda Giochi (patch 0203)
-Parziale: passi 1–2 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); restano da fare i passi 3–5 (0 ✨, cambio lingua).
+Parziale: passi 1–2 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`) e passi 4–5 (0 ✨, titolo in inglese) con il commit `aca5bed`; resta il passo 3 (giocare e tornare con le stelle aggiornate, visto solo in parte in P14) e il francese del passo 5.
 1. Toccare «Giochi» nella barra: titolo «Giochi», le ✨ a destra, dieci righe con i nomi dell'originale (Memory, Pezzo mancante, Sudoku degli animali, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie, Cerca parole, Unisci i puntini).
 2. Memory, Pezzo mancante, Sudoku e Puzzle scorrevole hanno i pulsanti «Facile», «Medio» e «Difficile», ognuno con le stelle migliori (☆☆☆ se mai vinto); gli altri sei dicono «In arrivo» e non rispondono al tocco.
 3. Toccare «Facile»: si apre Memory 3×4 e le ✨ calano di 1; vincere e tornare indietro: sulla scheda le stelle e le ✨ sono aggiornate.
@@ -118,7 +120,7 @@ Da fare.
 Atteso: il disegno entra nella carta senza sbavature e le finestre non restano bloccate. Automatizzabile: in parte (`resource-id` `gift-title`, `gift-body`, `gift-ok`, `new-card-mascot`; il disegno si vede solo con lo screenshot).
 
 ### P14. Pezzo mancante (patch 0219)
-Quasi completa: passi 1–8 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); resta da fare il passo 9 (`coins: 0`). Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, che con Skia non si vede nei test: il ritaglio di ogni risposta e il buco del disegno grande. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=missingPiece&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
+Completa: passi 1–8 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`) e passo 9 (0 ✨) con il commit `aca5bed`. Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, che con Skia non si vede nei test: il ritaglio di ogni risposta e il buco del disegno grande. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=missingPiece&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
 1. Il costo: all'apertura le ✨ calano di 1 e `majoa.db` lo mostra subito. La cornice è la stessa di Memory (P8); compare «Domanda 1/3» (4 in Medio, 5 in Difficile).
 2. In alto il disegno grande: un animale con un quadrato viola dal bordo tratteggiato chiaro e un «?» al centro, largo il 70% dello schermo (al massimo circa 260 dp). Sotto le risposte: 2 in Facile, 4 in Medio (due colonne) e 6 in Difficile (tre colonne), larghe al massimo circa 340 dp in tutto.
 3. Ogni risposta mostra una parte di un animale, ingrandita fino a riempire il riquadro; quella giusta deve essere esattamente ciò che manca nel buco (stessi colori e stesso tratto, senza bordi tagliati né spostamenti), le altre sono lo stesso punto di animali di colore diverso.
@@ -141,6 +143,16 @@ Parziale: passo 7 (Impostazioni spente) verificato il 6 dic 2026 su Samsung Gala
 7. Impostazioni spente: spegnere Suono e Vibrazione, aprire una partita dalla mappa e poi un rompicapio: nessun suono e nessuna vibrazione; tornando nelle Impostazioni gli interruttori sono ancora spenti; riaccendere il suono e riaprire un rompicapio: suona. Prima della 0222 aprire una partita riaccendeva suono e vibrazione (visto solo nei test, mai sul dispositivo).
 8. Tavola: la tessera rifiutata scuote come prima (circa 0,42 s, ±5 px), ora costruita sulla sequenza condivisa `shake.ts`.
 Atteso: la seconda carta di Memory non fa vibrazioni sovrapposte e il tocco di una difficoltà senza ✨ in «Giochi» resta muto (nell'originale suona `blocked`: è una differenza nota).
+
+### P16. Viste con `overflow: 'hidden'` (patch 0224)
+Da fare, dopo il difetto B1 di Memory (P8): su Android Fabric una vista con `overflow: 'hidden'` e senza `borderWidth` ritaglia i figli. La 0224 dà un `borderWidth` esplicito (0) a tutte le viste che lo avevano omesso e un test di Jest impedisce di reintrodurre lo schema. Si guarda, con uno screenshot, che dentro ogni vista si veda ciò che c'è:
+1. Sudoku (P10): i quattro tasti degli animali in basso mostrano il disegno su fondo crema, non bianco, e il tasto ⌫ mostra il simbolo.
+2. Puzzle scorrevole (P11): ogni pezzo ha il suo numero in un angolo, leggibile su un'etichetta scura.
+3. Scheda Album (P12): le carte possedute mostrano il disegno su fondo crema (corretto in `023814d`).
+4. Mascotte (finestra regalo e Impostazioni): il medaglione mostra la mascotte, non un cerchio vuoto.
+5. In partita: gli avvisi di testo mostrano il testo, su fondo scuro con gli angoli arrotondati.
+6. Memory (P8, passo 7): le carte girate mostrano il disegno.
+Atteso: nessuna di queste viste appare vuota o bianca. Automatizzabile: no (serve guardare lo screenshot).
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
