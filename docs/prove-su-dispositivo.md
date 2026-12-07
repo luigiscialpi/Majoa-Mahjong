@@ -104,7 +104,7 @@ Atteso: nessuna perdita di ✨ chiudendo l'app a metà. Automatizzabile: in gran
 Da fare. Le finestre «Nuova carta» non ci sono ancora: le carte compaiono in silenzio.
 1. Toccare «Album» nella barra: titolo «Album», il totale «n/111 carte», sei schede (Animali, Dolci, Arte, Scienza, Mare, Fiori) ognuna con il suo conto (per esempio «0/41»), «Animali» scelta all'apertura.
 2. «Animali» mostra cinque categorie (Cani, Gatti, Pappagalli, Pappagallini, Zoo) con 41 carte in tutto; ogni album di tema mostra 14 carte in un'unica griglia. Le carte mancanti sono sagome scure con «???».
-3. Le carte ottenute mostrano il loro disegno su sfondo crema; le tre mascotte (Collie e Shetland tra i cani, la Siamese a pelo lungo tra i gatti) mostrano la loro illustrazione. Il disegno deve entrare nella carta senza sbavature, come la faccia delle tessere nella barra della partita.
+3. Le carte ottenute mostrano il loro disegno su sfondo crema; le tre mascotte (Collie e Shetland tra i cani, la Siamese a pelo lungo tra i gatti) mostrano la loro illustrazione. Il disegno dell'animale è piatto e centrato sul crema, come nelle carte di Memory, senza il rilievo della faccia di una tessera: gli angoli sono quelli della carta, senza crema che spunta ai lati né doppia cornice. Difetto visto il 7 dic 2026 sul Galaxy A36 (`dogs0`, `cats0`): la faccia con il rilievo ha gli angoli di circa 27 dp e la carta di 9; corretto nella 0227. Le mascotte restano com'erano e vanno confrontate con i disegni.
 4. Le carte tornano giuste: dopo aver vinto livelli o aperto un'isola (P3) il conto delle schede cresce secondo le formule (una carta ogni 5 stelle dell'isola più i boss per gli album di tema, una ogni 8 stelle per «Animali», più la carta del regalo).
 5. A un album completo compare «Bravo, il tuo album è completo!».
 6. Cambiare la lingua (IT, EN, FR): titolo e nomi delle schede cambiano; la griglia sta nello schermo e scorre in verticale.
@@ -117,7 +117,7 @@ Da fare.
 3. Le mascotte (Collie, Shetland, Siamese a pelo lungo) mostrano la loro illustrazione e il loro nome; i disegni il nome nella lingua attiva.
 4. La carta mostrata è quella che poi si trova nell'Album (P12).
 5. Senza carte nuove non compare niente.
-Atteso: il disegno entra nella carta senza sbavature e le finestre non restano bloccate. Automatizzabile: in parte (`resource-id` `gift-title`, `gift-body`, `gift-ok`, `new-card-mascot`; il disegno si vede solo con lo screenshot).
+Atteso: il disegno è piatto e centrato sul crema, senza sbavature agli angoli né doppia cornice (come in P12), e le finestre non restano bloccate. Automatizzabile: in parte (`resource-id` `gift-title`, `gift-body`, `gift-ok`, `new-card-mascot`; il disegno si vede solo con lo screenshot).
 
 ### P14. Pezzo mancante (patch 0219)
 Completa: passi 1–8 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`) e passo 9 (0 ✨) con il commit `aca5bed`. Come per il Puzzle scorrevole (P11), la prova che conta è il disegno, che con Skia non si vede nei test: il ritaglio di ogni risposta e il buco del disegno grande. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=missingPiece&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
