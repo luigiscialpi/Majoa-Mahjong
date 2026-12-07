@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   sectionTitle: { fontFamily: fontFamilies.title, fontSize: 18, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  card: { borderRadius: 9, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  card: { borderRadius: 9, borderWidth: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   // borderWidth esplicito (0 invece di ometterlo): su Android Fabric togliere borderWidth con overflow:'hidden' lascia NaN in BorderInsets e ritaglia i figli
   cardOwned: { backgroundColor: '#fbf6e6', borderWidth: 0, borderColor: 'transparent' },
   cardLocked: { backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },

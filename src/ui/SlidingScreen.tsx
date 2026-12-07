@@ -112,5 +112,5 @@ const styles = StyleSheet.create({
   modelText: { fontFamily: fontFamilies.body, fontSize: 14, color: colors.inkSoft },
   cell: { position: 'absolute' },
   cellHint: { borderWidth: 3, borderColor: colors.accent, borderRadius: 6 },
-  number: { position: 'absolute', left: 4, top: 2, minWidth: 18, textAlign: 'center', paddingHorizontal: 3, borderRadius: 9, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffffff', fontFamily: fontFamilies.bodyBold, fontSize: 12 },
+  number: { position: 'absolute', left: 4, top: 2, minWidth: 18, textAlign: 'center', paddingHorizontal: 3, borderRadius: 9, borderWidth: 0, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffffff', fontFamily: fontFamilies.bodyBold, fontSize: 12 },
 });

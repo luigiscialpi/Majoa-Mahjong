@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   cellSelected: { borderColor: colors.accent, borderWidth: 3 },
   cellWrong: { backgroundColor: '#c0392b', borderColor: '#e74c3c' },
   picks: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
-  pick: { borderRadius: 9, overflow: 'hidden', backgroundColor: '#fbf6e6', alignItems: 'center', justifyContent: 'center' },
+  pick: { borderRadius: 9, borderWidth: 0, overflow: 'hidden', backgroundColor: '#fbf6e6', alignItems: 'center', justifyContent: 'center' },
   erase: { width: PICK_W, backgroundColor: colors.panel },
   eraseText: { fontSize: 24, color: colors.ink },
 });

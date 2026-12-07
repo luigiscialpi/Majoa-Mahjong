@@ -15,4 +15,4 @@ export function MascotMedallion({ uri, size, testID = 'mascot-medallion' }: { ur
   );
 }
 
-const styles = StyleSheet.create({ medallion: { backgroundColor: MEDALLION_COLOR, overflow: 'hidden' } });
+const styles = StyleSheet.create({ medallion: { backgroundColor: MEDALLION_COLOR, borderWidth: 0, overflow: 'hidden' } });

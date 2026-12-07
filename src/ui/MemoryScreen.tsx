@@ -112,7 +112,7 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
 const styles = StyleSheet.create({
   grid: { gap: GAP, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: GAP, justifyContent: 'center' },
-  card: { borderRadius: 9, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  card: { borderRadius: 9, borderWidth: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cardDown: { backgroundColor: colors.panel, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)' },
   // borderWidth esplicito (0 invece di ometterlo): su Android Fabric togliere borderWidth con overflow:'hidden' lascia NaN in BorderInsets e ritaglia i figli
   cardUp: { backgroundColor: '#fbf6e6', borderWidth: 0, borderColor: 'transparent' },
