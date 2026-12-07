@@ -22,10 +22,13 @@ export type CardFaceProps = {
   mascotTestID?: string;
 };
 
-/** Il disegno di una carta d'album (`cardArt`): un disegno come la faccia di una tessera, o una mascotte. Niente per un id sconosciuto. */
+/**
+ * Il disegno di una carta d'album (`cardArt`): il disegno dell'animale piatto, centrato nella carta come in Memory (la faccia con il
+ * rilievo ha gli angoli molto più larghi di quelli della carta e il crema spunta ai lati), o una mascotte. Niente per un id sconosciuto.
+ */
 export function CardFace({ cardId, svgs, palette, width, height, mascotTestID }: CardFaceProps) {
   const art = cardArt(cardId);
   if (!art) return null;
-  if ('design' in art) return <MiniTile slot={art.design} svgs={svgs ?? []} palette={palette} width={width} height={height} />;
+  if ('design' in art) return <MiniTile slot={art.design} svgs={svgs ?? []} palette={palette} width={width} height={height} flat />;
   return <MascotArt id={art.mascot} width={width} height={height} testID={mascotTestID} />;
 }
