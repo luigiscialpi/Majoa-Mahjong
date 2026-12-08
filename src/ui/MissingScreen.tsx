@@ -6,6 +6,7 @@ import type { Progress } from '../domain/progress';
 import { starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
 import { ANIMAL_COLORS, ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
+import { Cardboard } from './Cardboard';
 import { MissingDrawing, MissingOption } from './MissingPictures';
 import { PuzzleFrame } from './PuzzleFrame';
 import { ShakeView } from './ShakeView';
@@ -18,10 +19,14 @@ const SIDE = 16;
 const DRAWING_SHARE = 0.7;
 const DRAWING_MAX = 260;
 const DRAWING_PAD = 6;
+/** Il fondo di cartone: disegno `.qbig` (raggio 16, ombra di 6 dp) e risposte `.opt` (raggio 14, ombra di 4 dp). */
+const PANEL_RADIUS = 16;
+const PANEL_SHADOW = 6;
+const OPTION_RADIUS = 14;
+const OPTION_SHADOW = 4;
 /** Le risposte: al massimo 340 dp in due colonne (3 colonne con 6 risposte) e 4 dp tra il riquadro e il disegno (`.opts`, `.opt`). */
 const OPTIONS_MAX = 340;
 const OPTION_PAD = 4;
-const PANEL = '#fbf6e6';
 const GOOD = '#1fbf5a';
 const BAD = '#ff5252';
 /** Una risposta tolta dall'aiuto resta visibile ma spenta (`.opt.out`). */
@@ -93,6 +98,8 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
   };
 
   const panel = Math.min(width * DRAWING_SHARE, DRAWING_MAX);
+  const drawingWidth = panel - 2 * DRAWING_PAD;
+  const panelHeight = (drawingWidth * 4) / 3 + 2 * DRAWING_PAD;
   const columns = question.options.length > 4 ? 3 : 2;
   const gap = columns === 3 ? 8 : 12;
   const gridWidth = Math.min(width - 2 * SIDE, OPTIONS_MAX);
@@ -101,9 +108,11 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
   return (
     <PuzzleFrame prefix="missingPiece" title={t('pz_missing')} session={session} info={t('pzInfoMis', { a: Math.min(game.current + 1, total), b: total })} infoTestID="missingPiece-question" hintsUsed={game.hintsUsed} onHint={hint} note={note}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.panel, { width: panel, padding: DRAWING_PAD }]}>
-          <MissingDrawing svg={svgs?.[question.design] ?? null} width={panel - 2 * DRAWING_PAD} question={question} />
-        </View>
+        <Cardboard width={panel} height={panelHeight} radius={PANEL_RADIUS} shadow={PANEL_SHADOW}>
+          <View style={{ padding: DRAWING_PAD }}>
+            <MissingDrawing svg={svgs?.[question.design] ?? null} width={drawingWidth} question={question} />
+          </View>
+        </Cardboard>
         <View style={[styles.options, { width: gridWidth, gap }]}>
           {question.options.map((design, i) => {
             const out = game.removed.includes(i);
@@ -111,18 +120,20 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
             const bad = wrong === i;
             return (
               <ShakeView key={i} shakeKey={shakes[i] ?? 0}>
-                <Pressable
-                  onPress={() => pick(i)}
-                  disabled={phase !== 'playing' || out}
-                  style={[styles.option, { width: cell, height: cell }, out ? styles.optionOut : null, good ? styles.optionGood : null, bad ? styles.optionBad : null]}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('pzAnimal', { n: i + 1 })}
-                  accessibilityState={{ disabled: out, selected: good }}
-                  accessibilityValue={bad ? { text: t('pzWrong') } : undefined}
-                  testID={`missingPiece-option-${i}`}
-                >
-                  <MissingOption svg={svgs?.[design] ?? null} size={cell - 2 * OPTION_PAD} question={question} />
-                </Pressable>
+                <Cardboard width={cell} height={cell} radius={OPTION_RADIUS} shadow={OPTION_SHADOW} style={out ? styles.optionOut : null}>
+                  <Pressable
+                    onPress={() => pick(i)}
+                    disabled={phase !== 'playing' || out}
+                    style={[styles.option, { width: cell, height: cell }, good ? styles.optionGood : null, bad ? styles.optionBad : null]}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('pzAnimal', { n: i + 1 })}
+                    accessibilityState={{ disabled: out, selected: good }}
+                    accessibilityValue={bad ? { text: t('pzWrong') } : undefined}
+                    testID={`missingPiece-option-${i}`}
+                  >
+                    <MissingOption svg={svgs?.[design] ?? null} size={cell - 2 * OPTION_PAD} question={question} />
+                  </Pressable>
+                </Cardboard>
               </ShakeView>
             );
           })}
@@ -134,10 +145,9 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center', gap: 16, paddingBottom: 16 },
-  panel: { borderRadius: 16, backgroundColor: PANEL },
   options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  // Il bordo di 4 dp prende il posto del margine: la risposta non cambia misura quando si colora
-  option: { borderRadius: 14, borderWidth: OPTION_PAD, borderColor: 'transparent', backgroundColor: PANEL, overflow: 'hidden' },
+  // Il bordo di 4 dp prende il posto del margine: la risposta non cambia misura quando si colora; il fondo è il cartone dietro
+  option: { borderRadius: OPTION_RADIUS, borderWidth: OPTION_PAD, borderColor: 'transparent', overflow: 'hidden' },
   optionOut: { opacity: OUT_OPACITY },
   optionGood: { borderColor: GOOD },
   optionBad: { borderColor: BAD },

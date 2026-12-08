@@ -10,6 +10,7 @@ import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_COLORS, ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
 import { MissingDrawing, MissingOption } from './MissingPictures';
+import { Cardboard } from './Cardboard';
 import { MissingScreen } from './MissingScreen';
 import { ShakeView } from './ShakeView';
 
@@ -21,6 +22,15 @@ const optionMock = MissingOption as unknown as jest.Mock<null, [Parameters<typeo
 // La scossa usa Reanimated, che i test non caricano: si controlla la chiave che riceve ogni risposta
 jest.mock('./ShakeView', () => ({ ShakeView: jest.fn(({ children }: { children: unknown }) => children) }));
 const shakeMock = ShakeView as unknown as jest.Mock<unknown, [{ shakeKey: number }]>;
+
+// Il cartone disegna il gradiente con Skia: si controlla cosa riceve (misure, raggio, ombra e stile di ogni riquadro)
+jest.mock('./Cardboard', () => {
+  const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
+  return { Cardboard: jest.fn(({ children, style }: { children?: unknown; style?: unknown }) => React.createElement(View, { style }, children)) };
+});
+type CardboardArgs = { width: number; height: number; radius: number; shadow?: number; style?: unknown };
+const cardboardMock = Cardboard as unknown as jest.Mock<unknown, [CardboardArgs]>;
 
 // Ogni disegno è un oggetto con il suo numero, così si vede quale animale arriva a ogni risposta
 const mockSvgs = Array.from({ length: 129 }, (_, id) => ({ id }));
@@ -48,6 +58,17 @@ const buttons = () => screen.getAllByTestId(/^missingPiece-option-\d+$/);
 const drawingProps = () => drawingMock.mock.calls.slice(-1)[0][0];
 /** Quante volte ogni risposta ha scosso, nell'ultimo disegno. */
 const shakeKeys = () => shakeMock.mock.calls.slice(-buttons().length).map((call) => call[0].shakeKey);
+/** I cartoni dell'ultimo disegno: prima il disegno grande, poi le risposte. */
+const cardboards = () => cardboardMock.mock.calls.slice(-(buttons().length + 1)).map((call) => call[0]);
+const opacityOf = (board: CardboardArgs) => (StyleSheet.flatten(board.style as never) as { opacity?: number } | undefined)?.opacity;
+// Raggio e ombra di `.qbig` e `.opt`, letti dall'HTML dell'originale
+const fs: { readFileSync(file: string, encoding: string): string } = jest.requireActual('fs');
+const html = fs.readFileSync('reference/majoa-originale/Majoa Mahjong.html', 'utf8');
+const rule = (selector: string) => new RegExp(`\\${selector}\\{[^}]*\\}`).exec(html)![0];
+const original = (selector: string) => ({
+  radius: Number(/border-radius:(\d+)px/.exec(rule(selector))![1]),
+  shadow: Number(/box-shadow:0 (\d+)px 0/.exec(rule(selector))![1]),
+});
 const optionProps = () => optionMock.mock.calls.slice(-buttons().length).map((call) => call[0]);
 const saved = async (store: SaveStore): Promise<Progress> => {
   const loaded = await store.loadProgress();
@@ -81,6 +102,7 @@ beforeEach(() => {
   drawingMock.mockClear();
   optionMock.mockClear();
   shakeMock.mockClear();
+  cardboardMock.mockClear();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -164,6 +186,44 @@ describe('difficoltà', () => {
   });
 });
 
+describe('cartone', () => {
+  test('il disegno grande sta su un cartone con raggio e ombra di `.qbig`, largo quanto il pannello e alto come il disegno più i margini', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    const [panel] = cardboards();
+    expect(original('.qbig')).toEqual({ radius: 16, shadow: 6 });
+    expect(panel).toMatchObject({ width: 260, ...original('.qbig') });
+    expect(panel.height).toBeCloseTo((248 * 4) / 3 + 12, 6);
+  });
+
+  test.each([
+    ['easy', 2, 164],
+    ['medium', 4, 164],
+    ['hard', 6, 108],
+  ] as const)('%s: ogni risposta (%i) sta su un cartone quadrato di %i dp con raggio e ombra di `.opt`', async (difficulty, count, cell) => {
+    await setup(3, {}, (s) => s, difficulty);
+    await screen.findByTestId(option(0));
+    const options = cardboards().slice(1);
+    expect(options).toHaveLength(count);
+    expect(original('.opt')).toEqual({ radius: 14, shadow: 4 });
+    for (const board of options) expect(board).toMatchObject({ width: cell, height: cell, ...original('.opt') });
+  });
+
+  test('il fondo non è più sul Pressable: ci sono il cartone sotto e l\'anello sopra', async () => {
+    await setup(3);
+    await screen.findByTestId(option(0));
+    const flat = StyleSheet.flatten(screen.getByTestId(option(0)).props.style) as Record<string, unknown>;
+    expect(flat).not.toHaveProperty('backgroundColor');
+    expect(flat).toMatchObject({ borderRadius: 14, borderWidth: 4, overflow: 'hidden' });
+  });
+
+  test('nessun cartone ha un\'opacità finché nessuna risposta è tolta', async () => {
+    await setup(3, {}, (s) => s, 'medium');
+    await screen.findByTestId(option(0));
+    expect(cardboards().map(opacityOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+});
+
 describe('schermo stretto', () => {
   test('disegno e risposte seguono la larghezza: 70% per il disegno, tutta meno i margini per le risposte', async () => {
     const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 300, height: 600, scale: 2, fontScale: 1 });
@@ -171,6 +231,10 @@ describe('schermo stretto', () => {
       await setup(3, {}, (s) => s, 'hard');
       await screen.findByTestId(option(0));
       expect(drawingProps().width).toBe(198); // 300 × 0,7 = 210, meno 2 × 6 di margine
+      expect(cardboards()[0]).toMatchObject({ width: 210 });
+      expect(cardboards()[0].height).toBeCloseTo((198 * 4) / 3 + 12, 6);
+      expect(cardboards().slice(1)).toHaveLength(6);
+      expect(cardboards()[1]).toMatchObject({ width: 84, height: 84 });
       expect(StyleSheet.flatten(screen.getByTestId(option(0)).props.style)).toMatchObject({ width: 84 }); // (300 − 32 − 2 × 8) / 3
       expect(optionProps().map((p) => p.size)).toEqual(Array(6).fill(76));
     } finally {
@@ -319,7 +383,8 @@ describe('aiuto', () => {
     expect(screen.getByTestId('missingPiece-note').props.children).toBe('È stata tolta una risposta sbagliata · con aiuto: massimo 2 ★');
     expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (2)');
     expect(q0.options.map((_, i) => stateOf(i).disabled)).toEqual(q0.options.map((_, i) => i === removed));
-    expect(StyleSheet.flatten(screen.getByTestId(option(removed)).props.style)).toMatchObject({ opacity: 0.22 });
+    expect(cardboards().slice(1).map(opacityOf)).toEqual(q0.options.map((_, i) => (i === removed ? 0.22 : undefined)));
+    expect(StyleSheet.flatten(screen.getByTestId(option(removed)).props.style)).not.toHaveProperty('opacity');
     await press(option(removed));
     expect(flashing(removed)).toBe(false);
   });
