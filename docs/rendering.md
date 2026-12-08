@@ -111,6 +111,7 @@ Regola della tessera libera, geometria di layout, `hitTest` e colonna di gioco s
 - Non disegnare il corpo delle tessere dello strato fermo direttamente a ogni ricostruzione: 273 ms contro 132 ms con la cache.
 - Non usare SVG con `<text>` o con `width` e `height` fissi; non usare `ImageSVG` con x o y a zero.
 - Non lasciare senza valore `borderWidth` in una vista con `overflow: 'hidden'`: su Android Fabric i `BorderInsets` restano `NaN` e i figli vengono ritagliati (le carte girate di Memory restavano bianche, difetto B1). Ogni stile con `overflow: 'hidden'` dice anche `borderWidth`, 0 se non serve, e le varianti lo cambiano solo se serve un bordo; lo impone `src/ui/overflowBorder.test.ts`.
+- Il fondo di cartone (gradiente a 145° e ombra piena) è `Cardboard`: il gradiente è un'immagine PNG disegnata una volta per misura e colori (`useCardboardUri`, in cache e con gli errori nel log `[cardboard]`), non un canvas per riquadro, e l'ombra è una vista dietro, non `elevation`, che sfoca.
 - Scartati (README, sezione 5): una vista per tessera con `react-native-svg`, sprite PNG, Lottie o Rive, motori di gioco.
 
 ## Verifica

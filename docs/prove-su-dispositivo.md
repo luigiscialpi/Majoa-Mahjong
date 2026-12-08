@@ -154,5 +154,14 @@ Quasi completa: passi 1–3 e 5–6 provati il 7 dic 2026 su Samsung Galaxy A36 
 6. Memory (P8, passo 7): le carte girate mostrano il disegno.
 Atteso: nessuna di queste viste appare vuota o bianca. Automatizzabile: no (serve guardare lo screenshot).
 
+### P17. Fondo di cartone del Pezzo mancante (patch 0229)
+Da fare, con uno screenshot per ogni difficoltà: il gradiente, l'ombra e gli angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P14.
+1. Il disegno grande sta su un fondo crema sfumato, più chiaro in alto a sinistra e più scuro e dorato in basso a destra, con gli angoli arrotondati (raggio 16) e sotto un'ombra scura piena di circa 6 dp, senza sfocatura e non tagliata.
+2. Ogni risposta ha lo stesso fondo sfumato (raggio 14) con un'ombra piena di circa 4 dp sotto; in Difficile, con sei risposte su tre colonne, le ombre non toccano le risposte della riga sotto e non vengono tagliate in fondo allo schermo.
+3. Il gradiente compare subito: se per un attimo si vede il crema piatto (`#fffdf3`) e poi la sfumatura, dillo, con quanti fotogrammi dura.
+4. L'anello verde o rosso di 4 dp resta sopra il fondo e visibile; la risposta sbagliata scuote insieme alla sua ombra; l'Aiuto sbiadisce la risposta tolta insieme alla sua ombra (non resta un'ombra scura da sola).
+5. Il log: `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]` (errore di disegno o immagine non decodificata); se ci sono, riportale intere.
+Atteso: nessun riquadro vuoto, bianco o con il solo crema piatto a lungo. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P14.
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
