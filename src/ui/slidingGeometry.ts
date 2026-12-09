@@ -33,3 +33,39 @@ export function pieceLayout(piece: number, cell: number, columns: number, rows: 
     svg: { width: SVG_WIDTH * k, height: SVG_HEIGHT * k },
   };
 }
+
+/** Il fondo di cartone dello scorrevole, come nell'originale: `.slg` (intervallo di 4), `.slc` (raggio 8), `.slc.blank`, `.slprev svg` (raggio 12, margine 2). */
+export const SLIDING_GAP = 4;
+export const CARD_RADIUS = 8;
+/** Di quanto sporge in basso l'ombra piena di ogni cartolina e del modello (`box-shadow: 0 3px 0`). */
+export const CARD_SHADOW = 3;
+export const MODEL_RADIUS = 12;
+export const MODEL_PAD = 2;
+/** La casella vuota: un riquadro scuro, senza gradiente e senza ombra. */
+export const BLANK_COLOR = 'rgba(0,0,0,0.28)';
+
+export type SlidingCard = {
+  cell: number;
+  piece: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Casella vuota: si disegna scura e senza ombra. */
+  blank: boolean;
+};
+
+/** Una cartolina per casella: il riquadro del ritaglio di `pieceLayout`, con la casella vuota segnata (a meno che si disegni anche lei). */
+export function slidingCards(board: readonly number[], columns: number, rows: number, size: number, gap: number, drawBlank: boolean): SlidingCard[] {
+  const blankPiece = columns * rows - 1;
+  return board.map((piece, cell) => {
+    const { clip } = pieceLayout(piece, cell, columns, rows, size, gap);
+    return { cell, piece, ...clip, blank: piece === blankPiece && !drawBlank };
+  });
+}
+
+/** Il canvas: il modello (`gap` 0) ha un margine di 2 intorno al disegno; in tutti e due i casi sotto c'è lo spazio per l'ombra. */
+export function canvasSize(size: number, model: boolean): { width: number; height: number; pad: number } {
+  const pad = model ? MODEL_PAD : 0;
+  return { width: size + 2 * pad, height: size + 2 * pad + CARD_SHADOW, pad };
+}

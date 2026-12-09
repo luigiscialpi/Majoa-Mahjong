@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { ART_SIZE, ART_X, ART_Y, SVG_HEIGHT, SVG_WIDTH, pieceLayout } from './slidingGeometry';
+import { ART_SIZE, ART_X, ART_Y, BLANK_COLOR, CARD_RADIUS, CARD_SHADOW, MODEL_PAD, MODEL_RADIUS, SLIDING_GAP, SVG_HEIGHT, SVG_WIDTH, canvasSize, pieceLayout, slidingCards } from './slidingGeometry';
 
 // Modulo di Node senza tipi nel progetto (`tsconfig.json` ha solo `jest`): `requireActual` lo restituisce come `any`.
 const { readFileSync } = jest.requireActual('node:fs') as { readFileSync(path: string, encoding: 'utf8'): string };
@@ -67,5 +67,72 @@ describe('costanti del ritaglio', () => {
     expect(html).toContain('(11+Math.floor(v/cols)*ph)'); // y del pezzo v
     expect([ART_X, ART_Y, ART_SIZE]).toEqual([1, 11, 58]);
     expect([SVG_WIDTH, SVG_HEIGHT]).toEqual([60, 80]);
+  });
+});
+
+// Le misure del cartone dello scorrevole, lette dal CSS dell'originale
+const rule = (selector: string) => new RegExp(`\\${selector}\\{[^}]*\\}`).exec(html)![0];
+
+describe('il cartone dello scorrevole, come nell\'originale', () => {
+  test('intervallo `.slg`, raggio e ombra di `.slc`, raggio, margine e ombra di `.slprev svg`', () => {
+    expect(SLIDING_GAP).toBe(Number(/gap:(\d+)px/.exec(rule('.slg'))![1]));
+    expect(CARD_RADIUS).toBe(Number(/border-radius:(\d+)px/.exec(rule('.slc'))![1]));
+    expect(CARD_SHADOW).toBe(Number(/box-shadow:0 (\d+)px 0/.exec(rule('.slc'))![1]));
+    const model = rule('.slprev svg');
+    expect(MODEL_RADIUS).toBe(Number(/border-radius:(\d+)px/.exec(model)![1]));
+    expect(MODEL_PAD).toBe(Number(/padding:(\d+)px/.exec(model)![1]));
+    expect(CARD_SHADOW).toBe(Number(/box-shadow:0 (\d+)px 0/.exec(model)![1]));
+  });
+
+  test('la casella vuota è `rgba(0,0,0,.28)`, senza ombra', () => {
+    const css = rule('.slc.blank');
+    expect(BLANK_COLOR).toBe(`rgba(0,0,0,${Number(/background:rgba\(0,0,0,(\.\d+)\)/.exec(css)![1])})`);
+    expect(css).toContain('box-shadow:none');
+  });
+
+  test('valori attesi: 4, 8, 3, 12 e 2', () => {
+    expect([SLIDING_GAP, CARD_RADIUS, CARD_SHADOW, MODEL_RADIUS, MODEL_PAD]).toEqual([4, 8, 3, 12, 2]);
+  });
+});
+
+describe('slidingCards', () => {
+  const identity = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+  test('una cartolina per casella, ognuna è il riquadro del ritaglio di pieceLayout', () => {
+    const cards = slidingCards(identity, 3, 3, 360, 4, false);
+    expect(cards).toHaveLength(9);
+    cards.forEach((card, cell) => {
+      const { clip } = pieceLayout(card.piece, cell, 3, 3, 360, 4);
+      expect(card).toMatchObject({ cell, piece: identity[cell], x: clip.x, y: clip.y, width: clip.width, height: clip.height });
+    });
+    expect(cards[0]).toMatchObject({ x: 2, y: 2, width: 116, height: 116 });
+    expect(cards[8]).toMatchObject({ x: 242, y: 242, width: 116, height: 116 });
+  });
+
+  test('la casella vuota è quella con l\'ultimo pezzo, dovunque stia, e si segna solo se non si disegna', () => {
+    const board = [1, 2, 3, 4, 8, 5, 6, 7, 0];
+    const cards = slidingCards(board, 3, 3, 360, 4, false);
+    expect(cards.filter((c) => c.blank).map((c) => c.cell)).toEqual([4]);
+    expect(slidingCards(board, 3, 3, 360, 4, true).some((c) => c.blank)).toBe(false);
+  });
+
+  test('con tavole rettangolari la casella vuota è `colonne × righe − 1`', () => {
+    const board = [0, 1, 2, 3, 4, 5, 6, 11, 7, 8, 9, 10];
+    expect(slidingCards(board, 4, 3, 400, 4, false).filter((c) => c.blank).map((c) => c.cell)).toEqual([7]);
+  });
+
+  test('con meno spazio tra le cartoline sono più grandi', () => {
+    expect(slidingCards(identity, 3, 3, 360, 2, false)[0].width).toBe(118);
+    expect(slidingCards(identity, 3, 3, 360, 8, false)[0].width).toBe(112);
+  });
+});
+
+describe('canvasSize', () => {
+  test('la tavola ha sotto lo spazio per l\'ombra e niente margine', () => {
+    expect(canvasSize(360, false)).toEqual({ width: 360, height: 363, pad: 0 });
+  });
+
+  test('il modello ha 2 di margine per lato e sotto lo spazio per l\'ombra', () => {
+    expect(canvasSize(80, true)).toEqual({ width: 84, height: 87, pad: 2 });
   });
 });

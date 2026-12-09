@@ -111,6 +111,12 @@ describe('avvio', () => {
     expect(screen.getByText('Il disegno da ricomporre')).toBeTruthy();
   });
 
+  test('il contenitore della tavola ha sotto lo spazio per l\'ombra delle cartoline', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    expect(StyleSheet.flatten(screen.getByTestId('sliding-board').props.style)).toMatchObject({ width: 360, height: 363 });
+  });
+
   test('senza ✨ mostra l\'avviso, non mostra la tavola e non scrive', async () => {
     const { store, onExit } = await setup(0);
     expect(await screen.findByTestId('sliding-notice')).toBeTruthy();

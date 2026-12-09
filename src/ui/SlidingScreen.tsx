@@ -8,6 +8,7 @@ import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
 import { PuzzleFrame } from './PuzzleFrame';
 import { SlidingBoard } from './SlidingBoard';
+import { CARD_RADIUS, CARD_SHADOW } from './slidingGeometry';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
@@ -84,7 +85,7 @@ export function SlidingScreen({ difficulty, store, progress, onProgress, onExit,
           <SlidingBoard svg={svg} size={MODEL_SIZE} columns={columns} rows={rows} board={game.board.map((_, i) => i)} drawBlank gap={0} />
           <Text style={styles.modelText}>{t('pzModel')}</Text>
         </View>
-        <View style={{ width: size, height: size }}>
+        <View style={{ width: size, height: size + CARD_SHADOW }} testID="sliding-board">
           <SlidingBoard svg={svg} size={size} columns={columns} rows={rows} board={game.board} />
           {game.board.map((piece, cell) => (
             <Pressable
@@ -111,6 +112,6 @@ const styles = StyleSheet.create({
   model: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   modelText: { fontFamily: fontFamilies.body, fontSize: 14, color: colors.inkSoft },
   cell: { position: 'absolute' },
-  cellHint: { borderWidth: 3, borderColor: colors.accent, borderRadius: 6 },
+  cellHint: { borderWidth: 3, borderColor: colors.accent, borderRadius: CARD_RADIUS },
   number: { position: 'absolute', left: 4, top: 2, minWidth: 18, textAlign: 'center', paddingHorizontal: 3, borderRadius: 9, borderWidth: 0, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffffff', fontFamily: fontFamilies.bodyBold, fontSize: 12 },
 });
