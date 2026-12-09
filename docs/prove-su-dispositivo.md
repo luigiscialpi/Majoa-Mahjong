@@ -101,7 +101,7 @@ Da fare. È la prova più importante di questa patch: il disegno dei pezzi (rita
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà. Automatizzabile: in gran parte (`resource-id` `sliding-cell-N`, `sliding-hint`, `sliding-moves`, `sliding-back`, `sliding-coins`, `sliding-note`); i numeri dei pezzi sono testo nell'albero (`uiautomator dump`), quindi chi esegue la prova può leggere la tavola e risolverla con una ricerca in ampiezza (al massimo 31 mosse in 3×3); la correttezza del ritaglio si vede solo con lo screenshot.
 
 ### P12. Scheda Album (patch 0213)
-Da fare. Le finestre «Nuova carta» non ci sono ancora: le carte compaiono in silenzio.
+Parziale: il passo 3 (carte di disegno piatte, senza sbavature agli angoli) verificato da Luigi sul telefono dopo la 0227, senza screenshot e senza altro dettaglio; restano da fare gli altri passi. Le finestre «Nuova carta» ci sono dalla 0215 (P13).
 1. Toccare «Album» nella barra: titolo «Album», il totale «n/111 carte», sei schede (Animali, Dolci, Arte, Scienza, Mare, Fiori) ognuna con il suo conto (per esempio «0/41»), «Animali» scelta all'apertura.
 2. «Animali» mostra cinque categorie (Cani, Gatti, Pappagalli, Pappagallini, Zoo) con 41 carte in tutto; ogni album di tema mostra 14 carte in un'unica griglia. Le carte mancanti sono sagome scure con «???».
 3. Le carte ottenute mostrano il loro disegno su sfondo crema; le tre mascotte (Collie e Shetland tra i cani, la Siamese a pelo lungo tra i gatti) mostrano la loro illustrazione. Il disegno dell'animale è piatto e centrato sul crema, come nelle carte di Memory, senza il rilievo della faccia di una tessera: gli angoli sono quelli della carta, senza crema che spunta ai lati né doppia cornice. Difetto visto il 7 dic 2026 sul Galaxy A36 (`dogs0`, `cats0`): la faccia con il rilievo ha gli angoli di circa 27 dp e la carta di 9; corretto nella 0227. Le mascotte restano com'erano e vanno confrontate con i disegni.
@@ -133,7 +133,7 @@ Completa: passi 1–8 provati il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, A
 Atteso: nessuna perdita di ✨ chiudendo l'app a metà e il «?» ben leggibile al centro del buco. Automatizzabile: in parte (`resource-id` `missingPiece-option-N`, `missingPiece-question`, `missingPiece-hint`, `missingPiece-back`, `missingPiece-coins`, `missingPiece-note`); per sapere quale risposta è giusta serve lo screenshot, oppure in Facile un Aiuto, che toglie l'unica sbagliata e lascia la giusta (con il tetto di 2 stelle); la correttezza del ritaglio si vede solo con lo screenshot.
 
 ### P15. Suoni, vibrazioni e scossa dei rompicapi (patch 0221 e 0222)
-Parziale: passo 7 (Impostazioni spente) verificato il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); restano da fare i passi 1–6 e 8 sul telefono con suono e vibrazione accesi nelle Impostazioni e il volume da metà in su. Si sente e si sente sotto le dita: non si automatizza, e nei test suono, vibrazione e scossa sono simulati.
+Parziale: passo 7 (Impostazioni spente) verificato il 6 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `f26c973`); i passi 1–6 sono stati poi verificati da Luigi sul telefono, senza altro dettaglio; resta da fare il passo 8 sul telefono con suono e vibrazione accesi nelle Impostazioni e il volume da metà in su. Si sente e si sente sotto le dita: non si automatizza, e nei test suono, vibrazione e scossa sono simulati.
 1. Apertura: all'apertura di ogni rompicapio (P9) suona `start` una volta sola e non vibra; senza ✨ non parte e non suona.
 2. Memory: ogni carta girata fa `select` con una vibrazione leggera; la seconda uguale aggiunge `match_1` e la seconda diversa `blocked` con la vibrazione di avvertimento, più marcata; nelle carte già girate, durante l'attesa e sulle trovate c'è silenzio; l'Aiuto fa `select`, il quarto fa `blocked` con «Non ci sono più aiuti per questo rompicapo».
 3. Pezzo mancante: la giusta fa `match_1`; la sbagliata fa `blocked` e la sola risposta toccata scuote a destra e a sinistra di circa 5 px per 0,4 s mentre lampeggia in rosso, senza spostare le altre; toccando di nuovo lo stesso pezzo suona e scuote ancora; nella pausa dopo una giusta e sulle risposte spente dall'Aiuto c'è silenzio.
@@ -155,13 +155,23 @@ Quasi completa: passi 1–3 e 5–6 provati il 7 dic 2026 su Samsung Galaxy A36 
 Atteso: nessuna di queste viste appare vuota o bianca. Automatizzabile: no (serve guardare lo screenshot).
 
 ### P17. Fondo di cartone del Pezzo mancante (patch 0229)
-Da fare, con uno screenshot per ogni difficoltà: il gradiente, l'ombra e gli angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P14.
+Verificata da Luigi sul telefono, senza screenshot e senza altro dettaglio: nessuna anomalia. Era da guardare con uno screenshot per ogni difficoltà: il gradiente, l'ombra e gli angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P14.
 1. Il disegno grande sta su un fondo crema sfumato, più chiaro in alto a sinistra e più scuro e dorato in basso a destra, con gli angoli arrotondati (raggio 16) e sotto un'ombra scura piena di circa 6 dp, senza sfocatura e non tagliata.
 2. Ogni risposta ha lo stesso fondo sfumato (raggio 14) con un'ombra piena di circa 4 dp sotto; in Difficile, con sei risposte su tre colonne, le ombre non toccano le risposte della riga sotto e non vengono tagliate in fondo allo schermo.
 3. Il gradiente compare subito: se per un attimo si vede il crema piatto (`#fffdf3`) e poi la sfumatura, dillo, con quanti fotogrammi dura.
 4. L'anello verde o rosso di 4 dp resta sopra il fondo e visibile; la risposta sbagliata scuote insieme alla sua ombra; l'Aiuto sbiadisce la risposta tolta insieme alla sua ombra (non resta un'ombra scura da sola).
 5. Il log: `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]` (errore di disegno o immagine non decodificata); se ci sono, riportale intere.
 Atteso: nessun riquadro vuoto, bianco o con il solo crema piatto a lungo. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P14.
+
+### P18. Fondo di cartone del Puzzle scorrevole (patch 0231)
+Da fare, con uno screenshot per ogni difficoltà: gradiente, ombre e angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P11.
+1. Ogni pezzo sta su una cartolina di cartone: fondo crema sfumato, più chiaro in alto a sinistra e più scuro e dorato in basso a destra, con gli angoli arrotondati (raggio 8) e sotto un'ombra scura piena di circa 3 dp che si vede nell'intervallo tra le righe; il disegno è ritagliato negli angoli arrotondati, senza spigoli che sporgano.
+2. La casella vuota è un riquadro scuro traslucido, senza sfumatura né ombra, e si sposta con il vuoto a ogni mossa.
+3. Sotto la tavola non c'è più il vassoio scuro traslucido; l'ombra dell'ultima riga non è tagliata in fondo.
+4. Il modello in alto è un solo riquadro di cartone con il disegno intero: angoli più larghi (raggio 12), un piccolo margine intorno al disegno e un'ombra di circa 3 dp.
+5. Il numero del pezzo (etichetta scura in alto a sinistra), l'anello dell'Aiuto (raggio 8, sopra la cartolina) e il tocco su ogni casella funzionano come prima. L'intervallo tra i pezzi è ora di 4 dp, come nell'originale (`.slg{gap:4px}`), prima era 2.
+6. `adb logcat -d -s ReactNativeJS` non ha righe di errore di Skia.
+Atteso: nessuna cartolina vuota, bianca o tagliata. Automatizzabile: l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P11 (`sliding-cell-N`, `sliding-hint`) più `sliding-board` per il contenitore della tavola.
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
