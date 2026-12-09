@@ -80,8 +80,8 @@ Atteso: la scheda resta nella barra anche dopo aver giocato. Automatizzabile: s�
 ### P10. Sudoku degli animali (patch 0207)
 Da fare. Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=sudoku&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
 1. Il costo: all'apertura le ✨ calano di 1 e `majoa.db` lo mostra subito. La cornice (indietro, titolo, ✨, errori, aiuto) è la stessa di Memory (P8).
-2. La griglia 4×4 ha 6, 8 o 10 caselle vuote (facile, medio, difficile); le caselle date sono chiare e non si scelgono; sotto ci sono i quattro animali e la gomma ⌫. Griglia e animali stanno nello schermo, anche su un telefono stretto (se non ci stanno scorre).
-3. Si sceglie una casella vuota (bordo evidenziato) e poi un animale: quello giusto entra e la casella resta scelta; uno sbagliato non entra, «Errori» sale e la casella lampeggia in rosso per circa 0,45 s. La gomma svuota una casella.
+2. La griglia 4×4 ha 6, 8 o 10 caselle vuote (facile, medio, difficile); le caselle vuote sono crema chiaro e quelle date beige più scuro, e non si scelgono; sotto ci sono i quattro animali e la gomma ⌫ (aspetto dettagliato in P19). Griglia e animali stanno nello schermo, anche su un telefono stretto (se non ci stanno scorre).
+3. Si sceglie una casella vuota (anello arancione di 4 dp) e poi un animale: quello giusto entra e la casella resta scelta; uno sbagliato non entra, «Errori» sale e l'anello della casella diventa rosso per circa 0,45 s. La gomma svuota una casella.
 4. Aiuto: riempie una casella sbagliata o vuota a caso e toglie la scelta; ne restano 2, 1, 0; dopo il terzo compare «Non ci sono più aiuti»; con un aiuto usato compare «con aiuto: massimo 2 ★».
 5. Vittoria: dopo circa 0,4 s compare «Bravo!»: 3 stelle senza errori, 2 con uno o due errori, 1 con più errori (al massimo 2 con un aiuto), e «+2 ✨» solo alla prima vittoria della coppia; `progress.puzzles` ha la chiave `sudoku:easy` (o `medium`, `hard`) con le stelle migliori.
 6. Uscita: con ‹ o con il tasto Indietro di sistema la ✨ torna solo se non si è messo né tolto nessun animale (scegliere una casella o usare l'aiuto non conta); dopo un animale, anche sbagliato, no.
@@ -172,6 +172,16 @@ Da fare, con uno screenshot per ogni difficoltà: gradiente, ombre e angoli non 
 5. Il numero del pezzo (etichetta scura in alto a sinistra), l'anello dell'Aiuto (raggio 8, sopra la cartolina) e il tocco su ogni casella funzionano come prima. L'intervallo tra i pezzi è ora di 4 dp, come nell'originale (`.slg{gap:4px}`), prima era 2.
 6. `adb logcat -d -s ReactNativeJS` non ha righe di errore di Skia.
 Atteso: nessuna cartolina vuota, bianca o tagliata. Automatizzabile: l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P11 (`sliding-cell-N`, `sliding-hint`) più `sliding-board` per il contenitore della tavola.
+
+### P19. Fondo di cartone del Sudoku (patch 0233)
+Da fare, con uno screenshot per ogni difficoltà: gradiente, ombre, anelli e angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P10.
+1. La griglia sta su un pannello giallo chiaro a tinta unita (`#fff7dd`, senza sfumatura), con gli angoli arrotondati (raggio 14) e sotto un'ombra scura piena di circa 5 dp, non tagliata.
+2. Le caselle vuote sono crema chiaro (`#fffdf3`), quelle date beige più scuro (`#f1e5c0`), tutte con un anello interno sottile beige (circa 1,5 dp) e gli angoli arrotondati (raggio 8). Gli animali sono disegni piatti e centrati, con un piccolo margine: niente rilievo di tessera, niente crema che spunta agli angoli, niente doppia cornice.
+3. La casella scelta ha un anello arancione di 4 dp; la casella non cambia misura e il disegno non si sposta. Con un animale sbagliato l'anello diventa rosso di 4 dp per circa 0,45 s e poi torna arancione; la casella non si riempie di rosso.
+4. Sotto, i quattro tasti con gli animali stanno su un cartone sfumato (raggio 14, ombra piena di circa 4 dp) e la gomma ⌫ ha il simbolo bruno (`#7a5a20`), grande; le ombre non sono tagliate e i cinque tasti stanno su una riga.
+5. Le misure sono quelle di prima: caselle più alte che larghe, intervallo di 6 dp, tasti larghi 52 (l'originale ha caselle quadrate, intervallo di 4 e tasti di 64 × 72: se serve allinearle, dillo).
+6. `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]`.
+Atteso: nessuna casella o tasto vuoto, bianco o tagliato. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P10 più `sudoku-ring-N` per l'anello di ogni casella.
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
