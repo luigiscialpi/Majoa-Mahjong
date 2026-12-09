@@ -23,12 +23,18 @@ beforeEach(() => {
 describe('Cardboard', () => {
   test('chiede il fondo con la misura, il raggio, i colori e l\'angolo del cartone', async () => {
     await render(<Cardboard width={164} height={170} radius={14} />);
-    expect(uriMock).toHaveBeenCalledWith({ width: 164, height: 170, radius: 14, from: CARDBOARD.from, to: CARDBOARD.to, angle: 145 });
+    expect(uriMock).toHaveBeenCalledWith({ width: 164, height: 170, radius: 14, from: CARDBOARD.from, to: CARDBOARD.to, angle: 145 }, true);
   });
 
   test('i colori si possono cambiare', async () => {
     await render(<Cardboard width={10} height={10} radius={2} from="#111111" to="#222222" />);
-    expect(uriMock).toHaveBeenCalledWith(expect.objectContaining({ from: '#111111', to: '#222222', angle: 145 }));
+    expect(uriMock).toHaveBeenCalledWith(expect.objectContaining({ from: '#111111', to: '#222222', angle: 145 }), true);
+  });
+
+  test('con lo stesso colore all\'inizio e alla fine non si disegna nessun gradiente e il fondo è quel colore', async () => {
+    await render(<Cardboard width={10} height={10} radius={2} from="#fff7dd" to="#fff7dd" />);
+    expect(uriMock).toHaveBeenCalledWith(expect.objectContaining({ from: '#fff7dd', to: '#fff7dd' }), false);
+    expect(flat(tree().children[0])).toMatchObject({ backgroundColor: '#fff7dd' });
   });
 
   test('il riquadro ha la sua misura e sotto c\'è solo il contenuto, ritagliato negli angoli, con il bordo esplicito', async () => {

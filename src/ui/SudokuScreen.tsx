@@ -7,21 +7,15 @@ import { SUDOKU_ERROR_MS, SUDOKU_WIN_DELAY_MS, canRefundSudoku, createSudoku, hi
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
+import { Cardboard } from './Cardboard';
 import { MiniTile } from './miniTiles';
 import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
+import { CELL_PAD, CELL_RADIUS, ERASE_SIZE, GAP, PANEL_PAD, PANEL_RADIUS, PANEL_SHADOW, PICK_RADIUS, PICK_SHADOW, SQUARE_GAP, SUDOKU_COLORS, cellRing, sudokuLayout } from './sudokuGeometry';
 import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
-
-const GAP = 6;
-/** Spazio in più tra un quadrato 2×2 e l'altro. */
-const SQUARE_GAP = 8;
-const SIDE = 16;
-/** Rapporto altezza/larghezza della casella: quello della faccia della miniatura (54/42). */
-const CELL_RATIO = 54 / 42;
-const PICK_W = 52;
 
 export type SudokuScreenProps = {
   difficulty: PuzzleDifficulty;
@@ -84,49 +78,56 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
     report(next ? t('aidSudoku') : null, game.hintsUsed);
   };
 
-  const cellW = Math.min(80, Math.floor((width - 2 * SIDE - 3 * GAP - SQUARE_GAP) / 4));
-  const cellH = Math.round(cellW * CELL_RATIO);
-  const pickH = Math.round(PICK_W * CELL_RATIO);
+  const { cellW, cellH, pickW, pickH, panelW, panelH } = sudokuLayout(width);
 
   return (
     <PuzzleFrame prefix="sudoku" title={t('pz_sudoku')} session={session} info={t('pzInfoSud', { n: game.errors })} infoTestID="sudoku-errors" hintsUsed={game.hintsUsed} onHint={hint} note={note}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.tip}>{t('pzTapCell')}</Text>
-        <View style={styles.grid}>
-          {Array.from({ length: 4 }, (_, row) => (
-            <View key={row} style={[styles.row, row === 1 ? styles.squareBelow : null]}>
-              {Array.from({ length: 4 }, (_, col) => {
-                const i = row * 4 + col;
-                const value = game.grid[i];
-                const wrong = wrongCell === i;
-                return (
-                  <Pressable
-                    key={i}
-                    onPress={() => tapCell(i)}
-                    disabled={!playing}
-                    style={[styles.cell, { width: cellW, height: cellH }, col === 1 ? styles.squareRight : null, game.fixed[i] ? styles.cellFixed : null, game.selected === i ? styles.cellSelected : null, wrong ? styles.cellWrong : null]}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('pzCell', { n: i + 1 })}
-                    accessibilityState={{ selected: game.selected === i }}
-                    accessibilityValue={wrong ? { text: t('pzWrong') } : undefined}
-                    testID={`sudoku-cell-${i}`}
-                  >
-                    {value >= 0 ? <MiniTile slot={game.symbols[value]} svgs={svgs ?? []} palette={palette} width={cellW} height={cellH} /> : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-        </View>
+        <Cardboard width={panelW} height={panelH} radius={PANEL_RADIUS} shadow={PANEL_SHADOW} from={SUDOKU_COLORS.panel} to={SUDOKU_COLORS.panel}>
+          <View style={styles.grid}>
+            {Array.from({ length: 4 }, (_, row) => (
+              <View key={row} style={[styles.row, row === 1 ? styles.squareBelow : null]}>
+                {Array.from({ length: 4 }, (_, col) => {
+                  const i = row * 4 + col;
+                  const value = game.grid[i];
+                  const wrong = wrongCell === i;
+                  const ring = cellRing(game.selected === i, wrong);
+                  return (
+                    <Pressable
+                      key={i}
+                      onPress={() => tapCell(i)}
+                      disabled={!playing}
+                      style={[styles.cell, { width: cellW, height: cellH, backgroundColor: game.fixed[i] ? SUDOKU_COLORS.fixed : SUDOKU_COLORS.cell }, col === 1 ? styles.squareRight : null]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('pzCell', { n: i + 1 })}
+                      accessibilityState={{ selected: game.selected === i }}
+                      accessibilityValue={wrong ? { text: t('pzWrong') } : undefined}
+                      testID={`sudoku-cell-${i}`}
+                    >
+                      {value >= 0 ? <MiniTile slot={game.symbols[value]} svgs={svgs ?? []} palette={palette} width={cellW - 2 * CELL_PAD} height={cellH - 2 * CELL_PAD} flat /> : null}
+                      {/* L'anello è dentro la casella e non la restringe, come il `box-shadow: inset` dell'originale */}
+                      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ring, { borderWidth: ring.width, borderColor: ring.color }]} testID={`sudoku-ring-${i}`} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        </Cardboard>
         <View style={styles.picks}>
           {game.symbols.map((design, v) => (
-            <Pressable key={v} onPress={() => pick(v)} disabled={!playing} style={[styles.pick, { width: PICK_W, height: pickH }]} accessibilityRole="button" accessibilityLabel={t('pzAnimal', { n: v + 1 })} testID={`sudoku-pick-${v}`}>
-              <MiniTile slot={design} svgs={svgs ?? []} palette={palette} width={PICK_W} height={pickH} />
-            </Pressable>
+            <Cardboard key={v} width={pickW} height={pickH} radius={PICK_RADIUS} shadow={PICK_SHADOW}>
+              <Pressable onPress={() => pick(v)} disabled={!playing} style={[styles.pick, { width: pickW, height: pickH }]} accessibilityRole="button" accessibilityLabel={t('pzAnimal', { n: v + 1 })} testID={`sudoku-pick-${v}`}>
+                <MiniTile slot={design} svgs={svgs ?? []} palette={palette} width={pickW - 2 * CELL_PAD} height={pickH - 2 * CELL_PAD} flat />
+              </Pressable>
+            </Cardboard>
           ))}
-          <Pressable onPress={() => pick(-1)} disabled={!playing} style={[styles.pick, styles.erase, { height: pickH }]} accessibilityRole="button" accessibilityLabel={t('pzErase')} testID="sudoku-erase">
-            <Text style={styles.eraseText}>⌫</Text>
-          </Pressable>
+          <Cardboard width={pickW} height={pickH} radius={PICK_RADIUS} shadow={PICK_SHADOW}>
+            <Pressable onPress={() => pick(-1)} disabled={!playing} style={[styles.pick, { width: pickW, height: pickH }]} accessibilityRole="button" accessibilityLabel={t('pzErase')} testID="sudoku-erase">
+              <Text style={styles.eraseText}>⌫</Text>
+            </Pressable>
+          </Cardboard>
         </View>
       </ScrollView>
     </PuzzleFrame>
@@ -136,16 +137,14 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
 const styles = StyleSheet.create({
   content: { alignItems: 'center', gap: 16, paddingBottom: 16 },
   tip: { fontFamily: fontFamilies.body, fontSize: 14, color: colors.inkSoft, textAlign: 'center' },
-  grid: { gap: GAP },
+  grid: { padding: PANEL_PAD, gap: GAP },
   row: { flexDirection: 'row', gap: GAP },
   squareBelow: { marginBottom: SQUARE_GAP },
   squareRight: { marginRight: SQUARE_GAP },
-  cell: { borderRadius: 9, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: colors.panel, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)' },
-  cellFixed: { backgroundColor: '#fbf6e6' },
-  cellSelected: { borderColor: colors.accent, borderWidth: 3 },
-  cellWrong: { backgroundColor: '#c0392b', borderColor: '#e74c3c' },
+  // `borderWidth` esplicito con `overflow: 'hidden'` (`docs/rendering.md`); l'anello è una vista a parte, sopra il disegno
+  cell: { borderRadius: CELL_RADIUS, borderWidth: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  ring: { borderRadius: CELL_RADIUS },
+  pick: { borderRadius: PICK_RADIUS, borderWidth: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   picks: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
-  pick: { borderRadius: 9, borderWidth: 0, overflow: 'hidden', backgroundColor: '#fbf6e6', alignItems: 'center', justifyContent: 'center' },
-  erase: { width: PICK_W, backgroundColor: colors.panel },
-  eraseText: { fontSize: 24, color: colors.ink },
+  eraseText: { fontSize: ERASE_SIZE, color: SUDOKU_COLORS.erase },
 });

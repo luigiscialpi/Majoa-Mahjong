@@ -150,6 +150,38 @@ describe('useCardboardUri', () => {
     expect(uri()).toBe('data:image/png;base64,U2Vjb25kYQ==');
   });
 
+  test('con enabled falso non disegna niente e dà null, anche se la misura è già in cache', async () => {
+    const draw = jest.spyOn(realSkia, 'drawAsImage').mockResolvedValue(image('Qw==') as never);
+    const same = nextSpec();
+    await render(<Probe value={same} />);
+    await settle();
+    expect(uri()).toBe('data:image/png;base64,Qw==');
+    draw.mockClear();
+    function Off() {
+      return <Text testID="off">{String(useCardboardUri(nextSpec(), false))}</Text>;
+    }
+    await render(<Off />);
+    await settle();
+    expect(screen.getByTestId('off').props.children).toBe('null');
+    expect(draw).not.toHaveBeenCalled();
+  });
+
+  test('se si spegne dopo aver caricato torna null, e riaccendendo torna l\'immagine', async () => {
+    jest.spyOn(realSkia, 'drawAsImage').mockResolvedValue(image('UVE=') as never);
+    const same = nextSpec();
+    function Switch({ on }: { on: boolean }) {
+      return <Text testID="sw">{String(useCardboardUri(same, on))}</Text>;
+    }
+    const { rerender } = await render(<Switch on />);
+    await settle();
+    expect(screen.getByTestId('sw').props.children).toBe('data:image/png;base64,UVE=');
+    await rerender(<Switch on={false} />);
+    expect(screen.getByTestId('sw').props.children).toBe('null');
+    await rerender(<Switch on />);
+    await settle();
+    expect(screen.getByTestId('sw').props.children).toBe('data:image/png;base64,UVE=');
+  });
+
   test('se l\'immagine della misura di prima arriva dopo quella nuova, resta quella nuova', async () => {
     const pending: ((img: unknown) => void)[] = [];
     jest.spyOn(realSkia, 'drawAsImage').mockImplementation((() => new Promise((resolve) => pending.push(resolve))) as never);

@@ -55,13 +55,17 @@ export function loadCardboardUri(spec: CardboardSpec): Promise<string | null> {
   return loading;
 }
 
-/** L'immagine del fondo, o `null` finché non è pronta (e se non si riesce a disegnarla). Mai quella di una misura di prima. */
-export function useCardboardUri(spec: CardboardSpec): string | null {
+/**
+ * L'immagine del fondo, o `null` finché non è pronta (e se non si riesce a disegnarla). Mai quella di una misura di prima.
+ * Con `enabled` falso non disegna niente e dà `null`: serve ai riquadri a tinta unita, che non hanno un gradiente.
+ */
+export function useCardboardUri(spec: CardboardSpec, enabled = true): string | null {
   const key = cardboardKey(spec);
   const [loaded, setLoaded] = useState<{ key: string; uri: string | null } | null>(null);
   const { width, height, radius, from, to, angle } = spec;
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     void loadCardboardUri({ width, height, radius, from, to, angle }).then((uri) => {
       if (!cancelled) setLoaded({ key, uri });
@@ -69,7 +73,7 @@ export function useCardboardUri(spec: CardboardSpec): string | null {
     return () => {
       cancelled = true;
     };
-  }, [key, width, height, radius, from, to, angle]);
+  }, [enabled, key, width, height, radius, from, to, angle]);
 
-  return loaded?.key === key ? loaded.uri : null;
+  return enabled && loaded?.key === key ? loaded.uri : null;
 }

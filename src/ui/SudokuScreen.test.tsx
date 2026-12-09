@@ -1,20 +1,34 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { serializeProgress } from '../application/progressCodec';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
 import { newProgress, type Progress } from '../domain/progress';
-import { createSudoku } from '../domain/sudokuPuzzle';
+import { SUDOKU_ERROR_MS, createSudoku } from '../domain/sudokuPuzzle';
 import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
 import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
+import { Cardboard } from './Cardboard';
+import { MiniTile } from './miniTiles';
 import { SudokuScreen } from './SudokuScreen';
+import { CELL_PAD, CELL_RADIUS, ERASE_SIZE, PANEL_RADIUS, PANEL_SHADOW, PICK_RADIUS, PICK_SHADOW, SUDOKU_COLORS, sudokuLayout } from './sudokuGeometry';
 
 // Come in `SelectionBar.test.tsx`: le miniature disegnano con Skia e Reanimated, che i test non caricano
 jest.mock('./miniTiles', () => {
   const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
   const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
-  return { MiniTile: ({ slot }: { slot: unknown }) => React.createElement(View, { testID: `mini-${String(slot)}` }) };
+  return { MiniTile: jest.fn(({ slot }: { slot: unknown }) => React.createElement(View, { testID: `mini-${String(slot)}` })) };
 });
+const miniMock = MiniTile as unknown as jest.Mock<unknown, [{ slot: number; width: number; height: number; flat?: boolean }]>;
+
+// Il cartone disegna il gradiente con Skia: si controlla cosa riceve (misure, raggio, ombra e colori di ogni riquadro)
+jest.mock('./Cardboard', () => {
+  const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
+  return { Cardboard: jest.fn(({ children }: { children?: unknown }) => React.createElement(View, null, children)) };
+});
+type CardboardArgs = { width: number; height: number; radius: number; shadow?: number; from?: string; to?: string };
+const cardboardMock = Cardboard as unknown as jest.Mock<unknown, [CardboardArgs]>;
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -62,7 +76,11 @@ async function setup(coins = 3, extra: Partial<Progress> = {}, wrap: (store: Sav
   return { store, onProgress, onExit };
 }
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  miniMock.mockClear();
+  cardboardMock.mockClear();
+});
 afterEach(() => jest.useRealTimers());
 
 // Suoni e vibrazioni vanno a un servizio finto che li registra
@@ -301,6 +319,111 @@ describe('suoni e vibrazioni', () => {
     expect(sound.played).toEqual(['start', 'select', 'select', 'select', 'blocked']);
     expect(sound.haptics).toEqual(['light', 'light', 'light', 'warning']);
     expect(screen.getByTestId('sudoku-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
+  });
+});
+
+// L'ultimo disegno: il pannello, poi i quattro animali e la gomma
+const cardboards = () => cardboardMock.mock.calls.slice(-6).map((call) => call[0]);
+const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as Record<string, unknown>;
+const layout = sudokuLayout(750); // la larghezza dello schermo nei test
+
+describe('cartone e colori', () => {
+  test('il pannello della griglia è un cartone a tinta unita `#fff7dd`, di raggio 14 e ombra 5, grande quanto la griglia più il margine', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    const [panel] = cardboards();
+    expect(panel).toMatchObject({ width: layout.panelW, height: layout.panelH, radius: PANEL_RADIUS, shadow: PANEL_SHADOW, from: SUDOKU_COLORS.panel, to: SUDOKU_COLORS.panel });
+    expect([PANEL_RADIUS, PANEL_SHADOW]).toEqual([14, 5]);
+  });
+
+  test('i quattro animali e la gomma stanno su un cartone di raggio 14 e ombra 4, col gradiente di sempre', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    const picks = cardboards().slice(1);
+    expect(picks).toHaveLength(5);
+    for (const board of picks) {
+      expect(board).toMatchObject({ width: layout.pickW, height: layout.pickH, radius: PICK_RADIUS, shadow: PICK_SHADOW });
+      expect(board.from).toBeUndefined();
+      expect(board.to).toBeUndefined();
+    }
+  });
+
+  test('le caselle hanno la misura di sempre, crema `#fffdf3` se vuote e `#f1e5c0` se date', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    expect(styleOf(cell(blanks[0]))).toMatchObject({ width: layout.cellW, height: layout.cellH, backgroundColor: SUDOKU_COLORS.cell, borderRadius: CELL_RADIUS, borderWidth: 0 });
+    expect(styleOf(cell(given))).toMatchObject({ backgroundColor: SUDOKU_COLORS.fixed });
+  });
+
+  test('i tasti non hanno più il fondo piatto: ce l\'ha il cartone dietro', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    for (const id of [pick(0), pick(3), 'sudoku-erase']) {
+      expect(styleOf(id)).toMatchObject({ width: layout.pickW, height: layout.pickH, borderRadius: PICK_RADIUS });
+      expect(styleOf(id)).not.toHaveProperty('backgroundColor');
+    }
+  });
+
+  test('i disegni sono miniature piatte, con il margine di 2 attorno: nelle caselle date, in quelle riempite e sui tasti', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await fillCell(blanks[0]);
+    const calls = miniMock.mock.calls.map((c) => c[0]);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const props of calls) expect(props.flat).toBe(true);
+    const inCells = calls.filter((p) => p.width === layout.cellW - 2 * CELL_PAD);
+    const onPicks = calls.filter((p) => p.width === layout.pickW - 2 * CELL_PAD);
+    expect(inCells.length).toBeGreaterThan(0);
+    expect(onPicks.length).toBeGreaterThan(0);
+    expect(inCells.every((p) => p.height === layout.cellH - 2 * CELL_PAD)).toBe(true);
+    expect(onPicks.every((p) => p.height === layout.pickH - 2 * CELL_PAD)).toBe(true);
+  });
+
+  test('la gomma ha il simbolo di 26 in `#7a5a20`', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    expect(StyleSheet.flatten(screen.getByText('⌫').props.style)).toMatchObject({ fontSize: ERASE_SIZE, color: SUDOKU_COLORS.erase });
+    expect(ERASE_SIZE).toBe(26);
+  });
+});
+
+describe('anello delle caselle', () => {
+  const ring = (i: number) => styleOf(`sudoku-ring-${i}`);
+
+  test('di solito sottile e beige, dentro la casella e senza toccare i tocchi', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    expect(ring(blanks[0])).toMatchObject({ borderWidth: 1.5, borderColor: SUDOKU_COLORS.ring, borderRadius: CELL_RADIUS, position: 'absolute' });
+    expect(ring(given)).toMatchObject({ borderWidth: 1.5, borderColor: SUDOKU_COLORS.ring });
+    expect(screen.getByTestId(`sudoku-ring-${blanks[0]}`).props.pointerEvents).toBe('none');
+  });
+
+  test('la casella scelta ha l\'anello di 4 arancione `#ff9a2e`, le altre no', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(blanks[0]));
+    expect(ring(blanks[0])).toMatchObject({ borderWidth: 4, borderColor: SUDOKU_COLORS.selected });
+    expect(ring(blanks[1])).toMatchObject({ borderWidth: 1.5, borderColor: SUDOKU_COLORS.ring });
+  });
+
+  test('un animale sbagliato dà alla casella l\'anello di 4 rosso `#ff5252` per 450 ms e poi torna quello di prima', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(blanks[0]));
+    await press(pick(wrongValue(blanks[0])));
+    expect(ring(blanks[0])).toMatchObject({ borderWidth: 4, borderColor: SUDOKU_COLORS.wrong });
+    await wait(SUDOKU_ERROR_MS - 1);
+    expect(ring(blanks[0])).toMatchObject({ borderColor: SUDOKU_COLORS.wrong });
+    await wait(1);
+    expect(ring(blanks[0])).toMatchObject({ borderWidth: 4, borderColor: SUDOKU_COLORS.selected });
+  });
+
+  test('la casella sbagliata non ha più il fondo rosso: resta crema', async () => {
+    await setup(3);
+    await screen.findByTestId(cell(0));
+    await press(cell(blanks[0]));
+    await press(pick(wrongValue(blanks[0])));
+    expect(styleOf(cell(blanks[0]))).toMatchObject({ backgroundColor: SUDOKU_COLORS.cell });
   });
 });
 
