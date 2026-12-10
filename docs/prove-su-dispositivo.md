@@ -183,5 +183,17 @@ Da fare, con uno screenshot per ogni difficoltà: gradiente, ombre, anelli e ang
 6. `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]`.
 Atteso: nessuna casella o tasto vuoto, bianco o tagliato. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P10 più `sudoku-ring-N` per l'anello di ogni casella.
 
+### P20. Fondo di cartone di Memory (patch 0235)
+Da fare, con uno screenshot per ogni difficoltà: gradiente, ombre e angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P8.
+1. Le carte coperte sono di cartone viola sfumato, più chiaro in alto a sinistra (`#6d5cc9`) e più scuro in basso a destra (`#3e2f8e`), con gli angoli arrotondati (raggio 12), un'ombra scura piena di circa 4 dp sotto e un «?» bianco al centro. Non c'è più il fondo scuro traslucido con il bordo bianco.
+2. Le carte girate sono di cartone crema sfumato con il disegno dell'animale piatto e centrato, con un piccolo margine (circa 3 dp); il disegno compare sempre, a ogni giro e in ogni difficoltà (difetto B1 di P8).
+3. Il passaggio dal dorso alla faccia: dimmi se si vede per un attimo il crema piatto prima della sfumatura, o il bianco, e se succede solo la prima volta che si gira una carta di quella misura.
+4. La coppia trovata resta crema ma diventa trasparente (45%) e senza ombra; prima era appena attenuata (90%).
+5. Le ombre non sono tagliate: in Difficile (4 × 5) non toccano la riga sotto e l'ultima riga ha la sua ombra intera in fondo.
+6. Due carte diverse si rigirano dopo circa 0,8 s e tornano viola, con la loro ombra.
+7. `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]`.
+Misure: la carta ha rapporto 54/42 (circa 1,29) contro il 3/4 (1,33) dell'originale, quindi è un po' più corta; l'intervallo è di 8 dp come nell'originale.
+Atteso: nessuna carta vuota, bianca o tagliata. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P8.
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
