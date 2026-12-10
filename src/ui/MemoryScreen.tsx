@@ -7,10 +7,10 @@ import type { PuzzleDifficulty } from '../domain/puzzles';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
+import { Cardboard } from './Cardboard';
 import { MiniTile } from './miniTiles';
 import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
-import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
 import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
@@ -21,6 +21,16 @@ const GAP = 8;
 const SIDE = 16;
 /** Rapporto altezza/larghezza della carta: quello della faccia della miniatura (54/42). */
 const CARD_RATIO = 54 / 42;
+/** Il cartone delle carte (`.mcard`): raggio 12 e ombra piena di 4 dp, dorso viola a 145°, faccia crema, trovata a opacità .45 e senza ombra. */
+const CARD_RADIUS = 12;
+const CARD_SHADOW = 4;
+const BACK_FROM = '#6d5cc9';
+const BACK_TO = '#3e2f8e';
+const DONE_OPACITY = 0.45;
+/** Il «?» del dorso (`font-size:30px`, `.q{opacity:.9}`, bianco) e il margine del disegno sulla faccia (`svg{padding:3px}`). */
+const MARK_SIZE = 30;
+const MARK_OPACITY = 0.9;
+const FACE_PAD = 3;
 
 export type MemoryScreenProps = {
   difficulty: PuzzleDifficulty;
@@ -87,19 +97,30 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
             {Array.from({ length: columns }, (_, col) => {
               const i = row * columns + col;
               const up = isFaceUp(game, i);
+              const done = game.matched[i];
               return (
-                <Pressable
+                <Cardboard
                   key={i}
-                  onPress={() => flip(i)}
-                  disabled={phase !== 'playing'}
-                  style={[styles.card, { width: cardW, height: cardH }, up ? styles.cardUp : styles.cardDown, game.matched[i] ? styles.cardDone : null]}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('pzCard', { n: i + 1 })}
-                  accessibilityState={{ selected: up }}
-                  testID={`memory-card-${i}`}
+                  width={cardW}
+                  height={cardH}
+                  radius={CARD_RADIUS}
+                  shadow={done ? 0 : CARD_SHADOW}
+                  from={up ? undefined : BACK_FROM}
+                  to={up ? undefined : BACK_TO}
+                  style={done ? styles.cardDone : null}
                 >
-                  {up ? <MiniTile slot={game.cards[i]} svgs={svgs ?? []} palette={palette} width={cardW} height={cardH} flat /> : <Text style={styles.cardBack}>?</Text>}
-                </Pressable>
+                  <Pressable
+                    onPress={() => flip(i)}
+                    disabled={phase !== 'playing'}
+                    style={[styles.card, { width: cardW, height: cardH }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('pzCard', { n: i + 1 })}
+                    accessibilityState={{ selected: up }}
+                    testID={`memory-card-${i}`}
+                  >
+                    {up ? <MiniTile slot={game.cards[i]} svgs={svgs ?? []} palette={palette} width={cardW - 2 * FACE_PAD} height={cardH - 2 * FACE_PAD} flat /> : <Text style={styles.cardBack}>?</Text>}
+                  </Pressable>
+                </Cardboard>
               );
             })}
           </View>
@@ -112,10 +133,8 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
 const styles = StyleSheet.create({
   grid: { gap: GAP, paddingBottom: 16 },
   row: { flexDirection: 'row', gap: GAP, justifyContent: 'center' },
-  card: { borderRadius: 9, borderWidth: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  cardDown: { backgroundColor: colors.panel, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)' },
-  // borderWidth esplicito (0 invece di ometterlo): su Android Fabric togliere borderWidth con overflow:'hidden' lascia NaN in BorderInsets e ritaglia i figli
-  cardUp: { backgroundColor: '#fbf6e6', borderWidth: 0, borderColor: 'transparent' },
-  cardDone: { opacity: 0.9 },
-  cardBack: { fontFamily: fontFamilies.title, fontSize: 28, color: colors.accent },
+  // `borderWidth` esplicito con `overflow: 'hidden'` (`docs/rendering.md`); il fondo è il cartone dietro
+  card: { borderRadius: CARD_RADIUS, borderWidth: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  cardDone: { opacity: DONE_OPACITY },
+  cardBack: { fontFamily: fontFamilies.title, fontSize: MARK_SIZE, color: '#ffffff', opacity: MARK_OPACITY },
 });

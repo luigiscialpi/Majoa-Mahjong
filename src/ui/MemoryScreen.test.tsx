@@ -1,20 +1,33 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { serializeProgress } from '../application/progressCodec';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
-import { MEMORY_HINT_MS, MEMORY_MISMATCH_MS, createMemory, type MemoryState } from '../domain/memoryPuzzle';
+import { MEMORY_HINT_MS, MEMORY_LAYOUTS, MEMORY_MISMATCH_MS, createMemory, type MemoryState } from '../domain/memoryPuzzle';
 import { newProgress, type Progress } from '../domain/progress';
 import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
 import { setSoundService } from '../infrastructure/audio/soundService';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { LanguageProvider } from '../infrastructure/i18n';
+import { Cardboard } from './Cardboard';
 import { MemoryScreen } from './MemoryScreen';
+import { MiniTile } from './miniTiles';
 
 // Come in `SelectionBar.test.tsx`: le miniature disegnano con Skia e Reanimated, che i test non caricano
 jest.mock('./miniTiles', () => {
   const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
   const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
-  return { MiniTile: ({ slot }: { slot: unknown }) => React.createElement(View, { testID: `mini-${String(slot)}` }) };
+  return { MiniTile: jest.fn(({ slot }: { slot: unknown }) => React.createElement(View, { testID: `mini-${String(slot)}` })) };
 });
+const miniMock = MiniTile as unknown as jest.Mock<unknown, [{ slot: number; width: number; height: number; flat?: boolean }]>;
+
+// Il cartone disegna il gradiente con Skia: si controlla cosa riceve (misure, raggio, ombra, colori e stile di ogni carta)
+jest.mock('./Cardboard', () => {
+  const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
+  return { Cardboard: jest.fn(({ children, style }: { children?: unknown; style?: unknown }) => React.createElement(View, { style }, children)) };
+});
+type CardboardArgs = { width: number; height: number; radius: number; shadow?: number; from?: string; to?: string; style?: unknown };
+const cardboardMock = Cardboard as unknown as jest.Mock<unknown, [CardboardArgs]>;
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -69,7 +82,11 @@ async function playAll() {
   }
 }
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  miniMock.mockClear();
+  cardboardMock.mockClear();
+});
 afterEach(() => jest.useRealTimers());
 
 // Suoni e vibrazioni vanno a un servizio finto che li registra
@@ -220,6 +237,110 @@ describe('aiuto', () => {
     expect(screen.getByTestId('memory-hint').props.accessibilityLabel).toBe('Aiuto (0)');
     await press('memory-hint');
     expect(screen.getByTestId('memory-note').props.children).toContain('Non ci sono più aiuti per questo rompicapo');
+  });
+});
+
+// Le misure del cartone, lette dal CSS dell'originale (`.mcard`)
+const fs: { readFileSync(file: string, encoding: string): string } = jest.requireActual('fs');
+const html = fs.readFileSync('reference/majoa-originale/Majoa Mahjong.html', 'utf8');
+const rule = (selector: string) => new RegExp(`\\${selector}\\{[^}]*\\}`).exec(html)![0];
+const { columns, rows } = MEMORY_LAYOUTS.easy;
+const cardW = Math.floor((750 - 32 - 8 * (columns - 1)) / columns); // la larghezza dello schermo nei test
+const cardH = Math.round((cardW * 54) / 42);
+/** Il cartone di ogni carta, nell'ultimo disegno. */
+const boards = () => cardboardMock.mock.calls.slice(-(columns * rows)).map((call) => call[0]);
+const opacityOf = (board: CardboardArgs) => (StyleSheet.flatten(board.style as never) as { opacity?: number } | undefined)?.opacity;
+const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as Record<string, unknown>;
+
+describe('cartone', () => {
+  test('il CSS dell\'originale: raggio 12, ombra 4, dorso `#6d5cc9` → `#3e2f8e`, trovata a .45 senza ombra, «?» di 30 al .9, margine del disegno 3', () => {
+    const card = rule('.mcard');
+    expect(/border-radius:(\d+)px/.exec(card)![1]).toBe('12');
+    expect(/box-shadow:0 (\d+)px 0/.exec(card)![1]).toBe('4');
+    expect(/linear-gradient\(145deg,(#[0-9a-f]{6}),(#[0-9a-f]{6})\)/.exec(card)!.slice(1)).toEqual(['#6d5cc9', '#3e2f8e']);
+    expect(/font-size:(\d+)px/.exec(card)![1]).toBe('30');
+    expect(/color:(#[0-9a-f]+)/.exec(card)![1]).toBe('#fff');
+    expect(/linear-gradient\(145deg,(#[0-9a-f]{6}),(#[0-9a-f]{6})\)/.exec(rule('.mcard.up'))!.slice(1)).toEqual(['#fffdf3', '#eadcb4']);
+    expect(rule('.mcard.ok')).toContain('opacity:.45');
+    expect(rule('.mcard.ok')).toContain('box-shadow:none');
+    expect(rule('.mcard .q')).toContain('opacity:.9');
+    expect(/padding:(\d+)px/.exec(rule('.mcard svg'))![1]).toBe('3');
+  });
+
+  test('a carte coperte ognuna sta su un cartone viola di raggio 12 e ombra 4, della misura di sempre', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    const all = boards();
+    expect(all).toHaveLength(12);
+    for (const board of all) expect(board).toMatchObject({ width: cardW, height: cardH, radius: 12, shadow: 4, from: '#6d5cc9', to: '#3e2f8e' });
+    expect(all.every((b) => opacityOf(b) === undefined)).toBe(true);
+  });
+
+  test('girata, la carta passa al cartone crema (i colori di sempre) e le altre restano viola', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    await press(card(5));
+    const all = boards();
+    expect(all[5]).toMatchObject({ radius: 12, shadow: 4 });
+    expect(all[5].from).toBeUndefined();
+    expect(all[5].to).toBeUndefined();
+    all.forEach((board, i) => {
+      if (i !== 5) expect(board).toMatchObject({ from: '#6d5cc9', to: '#3e2f8e' });
+    });
+  });
+
+  test('una coppia trovata resta crema, con opacità .45 e senza ombra; le altre non cambiano', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    const [a, b] = pairs()[0];
+    await press(card(a));
+    await press(card(b));
+    const all = boards();
+    for (const i of [a, b]) {
+      expect(all[i]).toMatchObject({ shadow: 0 });
+      expect(all[i].from).toBeUndefined();
+      expect(opacityOf(all[i])).toBe(0.45);
+    }
+    all.forEach((board, i) => {
+      if (i !== a && i !== b) expect(board).toMatchObject({ shadow: 4, from: '#6d5cc9' });
+      if (i !== a && i !== b) expect(opacityOf(board)).toBeUndefined();
+    });
+  });
+
+  test('due carte diverse si rigirano e tornano al dorso viola', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    const [a, b] = differentPair();
+    await press(card(a));
+    await press(card(b));
+    expect(boards()[a].from).toBeUndefined();
+    await wait(MEMORY_MISMATCH_MS);
+    expect(boards()[a]).toMatchObject({ from: '#6d5cc9', to: '#3e2f8e', shadow: 4 });
+    expect(boards()[b]).toMatchObject({ from: '#6d5cc9', to: '#3e2f8e', shadow: 4 });
+  });
+
+  test('la carta non ha più il fondo suo: ha il cartone dietro, e il bordo è esplicito a 0', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    expect(styleOf(card(0))).toMatchObject({ width: cardW, height: cardH, borderRadius: 12, borderWidth: 0, overflow: 'hidden' });
+    expect(styleOf(card(0))).not.toHaveProperty('backgroundColor');
+    await press(card(0));
+    expect(styleOf(card(0))).toMatchObject({ borderWidth: 0 });
+    expect(styleOf(card(0))).not.toHaveProperty('backgroundColor');
+  });
+
+  test('il «?» del dorso è bianco, di 30 e all\'opacità .9', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    expect(StyleSheet.flatten(screen.getAllByText('?')[0].props.style)).toMatchObject({ color: '#ffffff', fontSize: 30, opacity: 0.9 });
+  });
+
+  test('il disegno sulla faccia è una miniatura piatta con 3 di margine per lato', async () => {
+    await setup(3);
+    await screen.findByTestId(card(0));
+    await press(card(0));
+    const props = miniMock.mock.calls.slice(-1)[0][0];
+    expect(props).toMatchObject({ slot: board.cards[0], width: cardW - 6, height: cardH - 6, flat: true });
   });
 });
 
