@@ -1,15 +1,28 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ALBUM_CARDS } from '../domain/album';
 import { newProgress, type IslandInfo, type Progress } from '../domain/progress';
 import { LanguageProvider, type Language } from '../infrastructure/i18n';
+import { albumSections } from './albumView';
 import { AlbumScreen } from './AlbumScreen';
+import { Cardboard } from './Cardboard';
+import { MiniTile } from './miniTiles';
 
 // Come in `SelectionBar.test.tsx`: le miniature e le mascotte disegnano con Skia, che i test non caricano
 jest.mock('./miniTiles', () => {
   const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
   const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
-  return { MiniTile: ({ slot }: { slot: unknown }) => React.createElement(View, { testID: `mini-${String(slot)}` }) };
+  return { MiniTile: jest.fn(({ slot }: { slot: unknown }) => React.createElement(View, { testID: `mini-${String(slot)}` })) };
 });
+const miniMock = MiniTile as unknown as jest.Mock<unknown, [{ slot: number; width: number; height: number; flat?: boolean }]>;
+// Il cartone disegna il gradiente con Skia: si controlla cosa riceve (misure, raggio, ombra e colori di ogni carta)
+jest.mock('./Cardboard', () => {
+  const React = require('react'); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native'); // eslint-disable-line @typescript-eslint/no-require-imports
+  return { Cardboard: jest.fn(({ children }: { children?: unknown }) => React.createElement(View, null, children)) };
+});
+type CardboardArgs = { width: number; height: number; radius: number; shadow?: number; from?: string; to?: string };
+const cardboardMock = Cardboard as unknown as jest.Mock<unknown, [CardboardArgs]>;
 jest.mock('./mascots', () => ({ useMascotUri: () => 'data:image/png;base64,AAAA' }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -114,5 +127,63 @@ describe('album di tema', () => {
     expect(screen.getByTestId('album-tab-animals')).toBeTruthy();
     expect(screen.getAllByText('Animals').length).toBeGreaterThan(0);
     expect(screen.getByText('Sweets')).toBeTruthy();
+  });
+});
+
+// Le carte d'album sul cartone dell'originale (`.albcard`)
+const COLUMNS = 4;
+const cardW = Math.floor((750 - 32 - 8 * (COLUMNS - 1)) / COLUMNS); // la larghezza dello schermo nei test
+const cardH = Math.round((cardW * 54) / 42);
+const animalIds = albumSections('animals').flatMap((section) => [...section.cards]);
+/** Il cartone di ogni carta dell'album Animali, nell'ordine di albumSections. */
+const boards = () => cardboardMock.mock.calls.slice(-animalIds.length).map((call) => call[0]);
+const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as Record<string, unknown>;
+
+describe('cartone', () => {
+  beforeEach(() => {
+    miniMock.mockClear();
+    cardboardMock.mockClear();
+  });
+
+  test('ogni carta sta su un cartone di raggio 14 e ombra 4, della misura di sempre', async () => {
+    await setup(progressWith({}, ['dogs0', 'dogs5']));
+    expect(boards()).toHaveLength(animalIds.length);
+    for (const board of boards()) expect(board).toMatchObject({ width: cardW, height: cardH, radius: 14, shadow: 4 });
+  });
+
+  test('le carte ottenute hanno il cartone crema (i colori di sempre), le altre il grigio-azzurro', async () => {
+    await setup(progressWith({}, ['dogs0', 'dogs5']));
+    boards().forEach((board, i) => {
+      const owned = ['dogs0', 'dogs5'].includes(animalIds[i]);
+      if (owned) {
+        expect(board.from).toBeUndefined();
+        expect(board.to).toBeUndefined();
+      } else {
+        expect(board).toMatchObject({ from: '#d8dde6', to: '#aeb6c4' });
+      }
+    });
+  });
+
+  test('il margine della carta è 6 sopra, 6 ai lati e 8 sotto, e non ha più il fondo suo', async () => {
+    await setup(progressWith({}, ['dogs0']));
+    expect(styleOf(card('dogs0'))).toMatchObject({ width: cardW, height: cardH, paddingTop: 6, paddingHorizontal: 6, paddingBottom: 8, borderRadius: 14, borderWidth: 0, overflow: 'hidden' });
+    expect(styleOf(card('dogs0'))).not.toHaveProperty('backgroundColor');
+    expect(styleOf(card(animalIds.find((id) => id !== 'dogs0')!))).not.toHaveProperty('backgroundColor');
+  });
+
+  test('il disegno è una miniatura piatta che sta nella carta tolto il margine', async () => {
+    await setup(progressWith({}, ['dogs0']));
+    const props = miniMock.mock.calls[0][0];
+    expect(props).toMatchObject({ width: cardW - 12, height: cardH - 14, flat: true });
+  });
+
+  test('anche la mascotte sta nella carta tolto il margine', async () => {
+    await setup(progressWith({}, ['dogs5']));
+    expect(styleOf('album-mascot-dogs5')).toMatchObject({ width: cardW - 12, height: cardH - 14 });
+  });
+
+  test('«???» ha il colore del testo delle carte, `#3b2a14`', async () => {
+    await setup(progressWith({}, ['dogs0']));
+    expect(StyleSheet.flatten(screen.getAllByText('???')[0].props.style)).toMatchObject({ color: '#3b2a14', fontSize: 18 });
   });
 });

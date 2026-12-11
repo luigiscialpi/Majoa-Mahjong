@@ -1,8 +1,11 @@
+import { View } from 'react-native';
 import { ALBUM_CARDS } from '../domain/album';
 import { cardArt } from '../infrastructure/content/albumCards';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { locale, useTranslation } from '../infrastructure/i18n';
 import { ALBUM_NAME, cardAlbum, cardCategoryTitle } from './albumView';
+import { ALBUM_CARD_RADIUS, ALBUM_CARD_SHADOW, POPUP_MARGIN_BOTTOM, POPUP_PAD } from './albumCardStyle';
+import { Cardboard } from './Cardboard';
 import { CardFace } from './CardFace';
 import { GiftDialog } from './GiftDialog';
 import { useTileSvgs } from './svgs';
@@ -33,7 +36,15 @@ export function NewCardDialog({ cardId, onClose, testID }: NewCardDialogProps) {
     <GiftDialog
       title={t('albNew')}
       body={`${place}\n${name}`}
-      art={<CardFace cardId={cardId} svgs={svgs} palette={levelPalette(1)} width={CARD_W} height={CARD_H} mascotTestID="new-card-mascot" />}
+      art={
+        <View style={{ marginBottom: POPUP_MARGIN_BOTTOM }} testID="new-card-frame">
+          <Cardboard width={CARD_W + 2 * POPUP_PAD} height={CARD_H + 2 * POPUP_PAD} radius={ALBUM_CARD_RADIUS} shadow={ALBUM_CARD_SHADOW}>
+            <View style={{ padding: POPUP_PAD }} testID="new-card-art">
+              <CardFace cardId={cardId} svgs={svgs} palette={levelPalette(1)} width={CARD_W} height={CARD_H} mascotTestID="new-card-mascot" />
+            </View>
+          </Cardboard>
+        </View>
+      }
       onClose={onClose}
       testID={testID}
     />

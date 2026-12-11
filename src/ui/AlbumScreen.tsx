@@ -5,7 +5,9 @@ import { ALBUM_CARDS, ALBUM_IDS, ownedCards, type AlbumId } from '../domain/albu
 import type { IslandInfo, Progress } from '../domain/progress';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { useTranslation } from '../infrastructure/i18n';
+import { ALBUM_CARD_RADIUS, ALBUM_CARD_SHADOW, ALBUM_PAD_BOTTOM, ALBUM_PAD_SIDE, ALBUM_PAD_TOP, LOCKED_FROM, LOCKED_TO, UNKNOWN_COLOR, albumArtBox } from './albumCardStyle';
 import { ALBUM_NAME, albumSections } from './albumView';
+import { Cardboard } from './Cardboard';
 import { FeltBackground } from './FeltBackground';
 import { CardFace } from './CardFace';
 import { useTileSvgs } from './svgs';
@@ -70,11 +72,19 @@ export function AlbumScreen({ progress, islands }: AlbumScreenProps) {
               {section.cards.map((id, i) => {
                 const has = owned[album].has(id);
                 const label = t('pzCard', { n: i + 1 });
+                const art = albumArtBox(cardW, cardH);
                 return (
-                  <View key={id} style={[styles.card, { width: cardW, height: cardH }, has ? styles.cardOwned : styles.cardLocked]} accessible accessibilityLabel={has ? label : `${label}: ???`} testID={`album-card-${id}`}>
-                    {has ? <CardFace cardId={id} svgs={svgs} palette={palette} width={cardW} height={cardH} mascotTestID={`album-mascot-${id}`} /> : null}
-                    {has ? null : <Text style={styles.unknown}>???</Text>}
-                  </View>
+                  <Cardboard key={id} width={cardW} height={cardH} radius={ALBUM_CARD_RADIUS} shadow={ALBUM_CARD_SHADOW} from={has ? undefined : LOCKED_FROM} to={has ? undefined : LOCKED_TO}>
+                    <View
+                      style={[styles.card, { width: cardW, height: cardH, paddingTop: ALBUM_PAD_TOP, paddingHorizontal: ALBUM_PAD_SIDE, paddingBottom: ALBUM_PAD_BOTTOM }]}
+                      accessible
+                      accessibilityLabel={has ? label : `${label}: ???`}
+                      testID={`album-card-${id}`}
+                    >
+                      {has ? <CardFace cardId={id} svgs={svgs} palette={palette} width={art.width} height={art.height} mascotTestID={`album-mascot-${id}`} /> : null}
+                      {has ? null : <Text style={styles.unknown}>???</Text>}
+                    </View>
+                  </Cardboard>
                 );
               })}
             </View>
@@ -100,9 +110,7 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   sectionTitle: { fontFamily: fontFamilies.title, fontSize: 18, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  card: { borderRadius: 9, borderWidth: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  // borderWidth esplicito (0 invece di ometterlo): su Android Fabric togliere borderWidth con overflow:'hidden' lascia NaN in BorderInsets e ritaglia i figli
-  cardOwned: { backgroundColor: '#fbf6e6', borderWidth: 0, borderColor: 'transparent' },
-  cardLocked: { backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },
-  unknown: { fontFamily: fontFamilies.title, fontSize: 18, color: 'rgba(255,255,255,0.5)' },
+  // `borderWidth` esplicito con `overflow: 'hidden'`: su Android Fabric, senza, i figli vengono ritagliati (`docs/rendering.md`); il fondo è il cartone dietro
+  card: { borderRadius: ALBUM_CARD_RADIUS, borderWidth: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  unknown: { fontFamily: fontFamilies.title, fontSize: 18, color: UNKNOWN_COLOR },
 });
