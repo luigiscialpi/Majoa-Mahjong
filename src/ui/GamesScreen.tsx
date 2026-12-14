@@ -1,11 +1,14 @@
+import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Progress } from '../domain/progress';
 import { PUZZLE_COST, PUZZLE_DIFFICULTIES, PUZZLE_IDS, puzzleKey, type PuzzleDifficulty, type PuzzleId } from '../domain/puzzles';
+import { getSoundService } from '../infrastructure/audio/soundService';
 import { useTranslation } from '../infrastructure/i18n';
 import { FeltBackground } from './FeltBackground';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
+import { createPuzzleAudio } from './usePuzzleAudio';
 
 /** Nome di ogni rompicapo nel dizionario (le chiavi dell'originale). */
 const PUZZLE_NAME = {
@@ -41,8 +44,9 @@ export type GamesScreenProps = {
 export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  // Stessa regola di `startPuzzle`: senza la ✨ per iniziare il rompicapo è grigio, e chi lo tocca non parte.
+  // Stessa regola di `startPuzzle`: senza la ✨ per iniziare il rompicapo è grigio, e chi lo tocca non parte ma sente `blocked`.
   const canStart = progress.coins >= PUZZLE_COST;
+  const audio = useMemo(() => createPuzzleAudio(getSoundService()), []);
 
   return (
     <FeltBackground testID="games-bg">
@@ -70,9 +74,9 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
                   return (
                     <Pressable
                       key={difficulty}
-                      onPress={() => onPlay(id, difficulty)}
-                      disabled={!canStart}
+                      onPress={() => (canStart ? onPlay(id, difficulty) : audio.blocked())}
                       accessibilityRole="button"
+                      accessibilityState={{ disabled: !canStart }}
                       accessibilityLabel={`${t(PUZZLE_NAME[id])} ${t(DIFFICULTY_LABEL[difficulty])}`}
                       style={[styles.level, !canStart && styles.levelOff]}
                       testID={`games-${id}-${difficulty}`}

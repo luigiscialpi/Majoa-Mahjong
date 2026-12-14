@@ -14,6 +14,24 @@ export type PuzzleAudio = {
   blocked: () => void;
 };
 
+/** I tre suoni dei rompicapi con le loro vibrazioni, su un servizio audio: lo usa anche chi non è dentro una partita (la scheda «Giochi»). */
+export function createPuzzleAudio(service: SoundService): PuzzleAudio {
+  return {
+    select: (haptic = true) => {
+      service.play('select');
+      if (haptic) service.haptic('light');
+    },
+    match: () => {
+      service.playMatch(PUZZLE_MATCH_STEP);
+      service.haptic('light');
+    },
+    blocked: () => {
+      service.play('blocked');
+      service.haptic('warning');
+    },
+  };
+}
+
 /**
  * Suoni e vibrazioni dei rompicapi, quelli di `SND` dell'originale: `start` quando la partita parte (pagata la ✨), poi
  * `select`, `match` e `blocked` chiamati dalla schermata. Se suono o vibrazione sono spenti nelle Impostazioni, ci pensa il servizio.
@@ -27,21 +45,5 @@ export function usePuzzleAudio(phase: PuzzlePhase, service: SoundService = getSo
     service.play('start');
   }, [phase, service]);
 
-  return useMemo(
-    () => ({
-      select: (haptic = true) => {
-        service.play('select');
-        if (haptic) service.haptic('light');
-      },
-      match: () => {
-        service.playMatch(PUZZLE_MATCH_STEP);
-        service.haptic('light');
-      },
-      blocked: () => {
-        service.play('blocked');
-        service.haptic('warning');
-      },
-    }),
-    [service],
-  );
+  return useMemo(() => createPuzzleAudio(service), [service]);
 }

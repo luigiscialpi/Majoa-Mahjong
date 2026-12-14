@@ -1,12 +1,22 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { newProgress, type Progress } from '../domain/progress';
-import { PUZZLE_IDS } from '../domain/puzzles';
+import { PUZZLE_COST, PUZZLE_IDS } from '../domain/puzzles';
+import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
+import { setSoundService } from '../infrastructure/audio/soundService';
 import { LanguageProvider, type Language } from '../infrastructure/i18n';
 import { GamesScreen, starsText } from './GamesScreen';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+
+// Suoni e vibrazioni vanno a un servizio finto che li registra
+let sound = createFakeSoundService();
+beforeEach(() => {
+  sound = createFakeSoundService();
+  setSoundService(sound.service);
+});
+afterEach(() => setSoundService(null));
 
 async function setup(progress: Progress = { ...newProgress(), coins: 3 }, language: Language = 'it') {
   const onPlay = jest.fn();
@@ -125,6 +135,58 @@ describe('Memory: difficoltà e stelle', () => {
       }
     }
     expect(onPlay).not.toHaveBeenCalled();
+  });
+});
+
+describe('senza ✨ il tocco suona «blocked»', () => {
+  const PLAYABLE = ['memory', 'missingPiece', 'sudoku', 'sliding'];
+  const DIFFICULTIES = ['easy', 'medium', 'hard'];
+
+  test('toccare una difficoltà senza ✨ fa «blocked» con la vibrazione di avvertimento e non avvia niente', async () => {
+    const { onPlay } = await setup({ ...newProgress(), coins: 0 });
+    await fireEvent.press(screen.getByTestId('games-memory-easy'));
+    expect(sound.played).toEqual(['blocked']);
+    expect(sound.haptics).toEqual(['warning']);
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  test('suona per ogni rompicapio e ogni difficoltà, a ogni tocco', async () => {
+    const { onPlay } = await setup({ ...newProgress(), coins: 0 });
+    for (const id of PLAYABLE) for (const difficulty of DIFFICULTIES) await fireEvent.press(screen.getByTestId(`games-${id}-${difficulty}`));
+    expect(sound.played).toEqual(Array(PLAYABLE.length * DIFFICULTIES.length).fill('blocked'));
+    expect(sound.haptics).toEqual(Array(PLAYABLE.length * DIFFICULTIES.length).fill('warning'));
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  test('con ✨ a sufficienza il tocco avvia il rompicapio e non suona «blocked»', async () => {
+    const { onPlay } = await setup({ ...newProgress(), coins: PUZZLE_COST });
+    await fireEvent.press(screen.getByTestId('games-sudoku-medium'));
+    expect(onPlay).toHaveBeenCalledWith('sudoku', 'medium');
+    expect(sound.played).toEqual([]);
+    expect(sound.haptics).toEqual([]);
+  });
+
+  test('il confine è il costo: una ✨ in meno suona «blocked», quella giusta avvia', async () => {
+    const poor = await setup({ ...newProgress(), coins: PUZZLE_COST - 1 });
+    await fireEvent.press(screen.getByTestId('games-memory-hard'));
+    expect(sound.played).toEqual(['blocked']);
+    expect(poor.onPlay).not.toHaveBeenCalled();
+  });
+
+  test('senza ✨ le difficoltà restano segnate come disattivate per chi usa il lettore di schermo', async () => {
+    await setup({ ...newProgress(), coins: 0 });
+    for (const id of PLAYABLE) for (const difficulty of DIFFICULTIES) expect(screen.getByTestId(`games-${id}-${difficulty}`).props.accessibilityState.disabled).toBe(true);
+  });
+
+  test('con ✨ a sufficienza non lo sono', async () => {
+    await setup({ ...newProgress(), coins: PUZZLE_COST });
+    for (const id of PLAYABLE) for (const difficulty of DIFFICULTIES) expect(screen.getByTestId(`games-${id}-${difficulty}`).props.accessibilityState.disabled).toBe(false);
+  });
+
+  test('le righe «In arrivo» non hanno niente da toccare e non suonano', async () => {
+    await setup({ ...newProgress(), coins: 0 });
+    expect(within(screen.getByTestId('games-row-maze')).queryAllByRole('button')).toHaveLength(0);
+    expect(sound.played).toEqual([]);
   });
 });
 

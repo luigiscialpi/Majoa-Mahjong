@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react-native';
 import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
-import { PUZZLE_MATCH_STEP, usePuzzleAudio, type PuzzleAudio } from './usePuzzleAudio';
+import { PUZZLE_MATCH_STEP, createPuzzleAudio, usePuzzleAudio, type PuzzleAudio } from './usePuzzleAudio';
 import type { PuzzlePhase } from './usePuzzleSession';
 
 const latest: { audio: PuzzleAudio | null } = { audio: null };
@@ -77,5 +77,26 @@ describe('suoni e vibrazioni', () => {
     const first = latest.audio;
     await rerender(<Harness phase="playing" service={fake.service} />);
     expect(latest.audio).toBe(first);
+  });
+});
+
+describe('createPuzzleAudio', () => {
+  test('senza hook: select, match e blocked fanno gli stessi suoni e le stesse vibrazioni', () => {
+    const fake = createFakeSoundService();
+    const audio = createPuzzleAudio(fake.service);
+    audio.select();
+    audio.select(false);
+    audio.match();
+    audio.blocked();
+    expect(fake.played).toEqual(['select', 'select', 'match_1', 'blocked']);
+    expect(fake.matches).toEqual([1]);
+    expect(fake.haptics).toEqual(['light', 'light', 'warning']);
+  });
+
+  test('non suona niente finché non si chiama una funzione', () => {
+    const fake = createFakeSoundService();
+    createPuzzleAudio(fake.service);
+    expect(fake.played).toEqual([]);
+    expect(fake.haptics).toEqual([]);
   });
 });
