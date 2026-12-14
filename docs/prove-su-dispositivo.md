@@ -195,5 +195,23 @@ Da fare, con uno screenshot per ogni difficoltà: gradiente, ombre e angoli non 
 Misure: la carta ha rapporto 54/42 (circa 1,29) contro il 3/4 (1,33) dell'originale, quindi è un po' più corta; l'intervallo è di 8 dp come nell'originale.
 Atteso: nessuna carta vuota, bianca o tagliata. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P8.
 
+### P21. Fondo di cartone dell'Album (patch 0237)
+Da fare, con uno screenshot: gradiente, ombre e angoli non si vedono nei test, perché Skia non gira in Jest. Si apre come in P12.
+1. Ogni carta ottenuta sta su un cartone crema sfumato, più chiaro in alto a sinistra e più scuro e dorato in basso a destra, con gli angoli arrotondati (raggio 14) e sotto un'ombra scura piena di circa 4 dp; il disegno è piatto e centrato, con un margine intorno (6 dp per lato e sopra, 8 sotto).
+2. Le carte ancora da ottenere sono di cartone grigio-azzurro sfumato, della stessa forma, con «???» bruno scuro al centro. Non hanno la silhouette dell'animale né il nome sotto: nell'originale ci sono (differenza nota).
+3. Le ombre non sono tagliate e non toccano la riga sotto (l'intervallo è di 8 dp); l'ultima riga di ogni sezione ha la sua ombra intera e scorrendo la pagina non vengono tagliate.
+4. Le mascotte (Collie e Shetland tra i cani, la Siamese a pelo lungo tra i gatti) mostrano la loro illustrazione dentro la carta, con il margine e senza sbavature agli angoli.
+5. `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]`.
+Atteso: nessuna carta vuota, bianca o tagliata. Automatizzabile: il log sì, l'aspetto no (serve lo screenshot); i `resource-id` sono quelli di P12 (`album-card-<id>`, `album-mascot-<id>`).
+
+### P22. Cartone della finestra «Nuova carta» (patch 0237)
+Da fare, con uno screenshot per una carta di disegno e uno per una mascotte. Si apre come in P13.
+1. La carta nella finestra sta su un cartone crema sfumato con 4 dp di margine attorno al disegno, gli angoli arrotondati (raggio 14) e sotto un'ombra scura piena di circa 4 dp; sotto la carta ci sono 6 dp prima del testo, quindi l'ombra non tocca il titolo.
+2. Il disegno è piatto e centrato, come in P13; la mascotte ha lo stesso margine.
+3. Con più carte di fila, quella dopo ha il suo cartone e la sua ombra.
+4. `adb logcat -d -s ReactNativeJS` non ha righe `[cardboard]`.
+Differenze note: la carta è di 92 × 116 dp contro i 96 × 128 dell'originale e l'ombra è al 35% invece del 30%.
+Atteso: nessun riquadro vuoto, bianco o tagliato. Automatizzabile: il log sì, l'aspetto no; i `resource-id` sono quelli di P13 più `new-card-frame` e `new-card-art`.
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
