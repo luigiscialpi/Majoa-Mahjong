@@ -9,6 +9,12 @@ import { FeltBackground } from './FeltBackground';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
 import { createPuzzleAudio } from './usePuzzleAudio';
+import { useTimedFlag } from './useTimedFlag';
+
+/** Il sottotitolo sotto il titolo (`#bonus>p`: 14, `#d6e6ff`) e la riga che lo sostituisce per 2600 ms al tocco senza ✨ (`#ffb3b3`, righe 2570-2571 dell'originale). */
+const SUB_COLOR = '#d6e6ff';
+const BLOCKED_COLOR = '#ffb3b3';
+export const BLOCKED_MESSAGE_MS = 2600;
 
 /** Nome di ogni rompicapo nel dizionario (le chiavi dell'originale). */
 const PUZZLE_NAME = {
@@ -47,6 +53,13 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
   // Stessa regola di `startPuzzle`: senza la ✨ per iniziare il rompicapo è grigio, e chi lo tocca non parte ma sente `blocked`.
   const canStart = progress.coins >= PUZZLE_COST;
   const audio = useMemo(() => createPuzzleAudio(getSoundService()), []);
+  const [blocked, flashBlocked] = useTimedFlag(BLOCKED_MESSAGE_MS);
+
+  /** Il tocco senza ✨: `blocked` e, per 2,6 s dall'ultimo tocco, la riga rossa al posto del sottotitolo. */
+  const tapWithoutCoins = () => {
+    audio.blocked();
+    flashBlocked();
+  };
 
   return (
     <FeltBackground testID="games-bg">
@@ -55,6 +68,9 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
           <Text style={styles.title} accessibilityRole="header">{t('tabGames')}</Text>
           <Text style={styles.coins} testID="games-coins">{`✨ ${progress.coins}`}</Text>
         </View>
+        <Text style={[styles.sub, blocked ? styles.subBlocked : null]} accessibilityLiveRegion="polite" testID="games-sub">
+          {blocked ? t('pzNoCoins') : t('bonusSub')}
+        </Text>
 
         {PUZZLE_IDS.map((id) => {
           if (!PLAYABLE.includes(id)) {
@@ -74,7 +90,7 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
                   return (
                     <Pressable
                       key={difficulty}
-                      onPress={() => (canStart ? onPlay(id, difficulty) : audio.blocked())}
+                      onPress={() => (canStart ? onPlay(id, difficulty) : tapWithoutCoins())}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !canStart }}
                       accessibilityLabel={`${t(PUZZLE_NAME[id])} ${t(DIFFICULTY_LABEL[difficulty])}`}
@@ -96,6 +112,8 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  sub: { fontFamily: fontFamilies.body, fontSize: 14, color: SUB_COLOR, textAlign: 'center', marginBottom: 8 },
+  subBlocked: { color: BLOCKED_COLOR },
   content: { paddingHorizontal: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, marginBottom: 8 },
   title: { fontFamily: fontFamilies.title, fontSize: 26, color: colors.ink },

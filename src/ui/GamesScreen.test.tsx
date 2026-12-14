@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { newProgress, type Progress } from '../domain/progress';
 import { PUZZLE_COST, PUZZLE_IDS } from '../domain/puzzles';
 import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
 import { setSoundService } from '../infrastructure/audio/soundService';
 import { LanguageProvider, type Language } from '../infrastructure/i18n';
-import { GamesScreen, starsText } from './GamesScreen';
+import { BLOCKED_MESSAGE_MS, GamesScreen, starsText } from './GamesScreen';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -187,6 +188,74 @@ describe('senza ✨ il tocco suona «blocked»', () => {
     await setup({ ...newProgress(), coins: 0 });
     expect(within(screen.getByTestId('games-row-maze')).queryAllByRole('button')).toHaveLength(0);
     expect(sound.played).toEqual([]);
+  });
+});
+
+describe('la riga rossa senza ✨', () => {
+  const NO_COINS_IT = 'Monete insufficienti. Guadagna stelle e raccogli tessere d\'oro.';
+  const SUB_IT = 'Spendi le monete per giocare: un rompicapo costa 1 moneta. Alla prima vittoria ne guadagni 2!';
+  const sub = () => screen.getByTestId('games-sub');
+  const styleOfSub = () => StyleSheet.flatten(sub().props.style) as Record<string, unknown>;
+  const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test('sotto il titolo c\'è il sottotitolo: 14, `#d6e6ff`, centrato', async () => {
+    await setup({ ...newProgress(), coins: 0 });
+    expect(sub().props.children).toBe(SUB_IT);
+    expect(styleOfSub()).toMatchObject({ fontSize: 14, color: '#d6e6ff', textAlign: 'center' });
+    expect(sub().props.accessibilityLiveRegion).toBe('polite');
+  });
+
+  test('il sottotitolo c\'è anche con ✨ a sufficienza', async () => {
+    await setup({ ...newProgress(), coins: PUZZLE_COST });
+    expect(sub().props.children).toBe(SUB_IT);
+  });
+
+  test('il tocco senza ✨ lo sostituisce con «Monete insufficienti…» in `#ffb3b3`', async () => {
+    await setup({ ...newProgress(), coins: 0 });
+    await fireEvent.press(screen.getByTestId('games-memory-easy'));
+    expect(sub().props.children).toBe(NO_COINS_IT);
+    expect(styleOfSub()).toMatchObject({ fontSize: 14, color: '#ffb3b3', textAlign: 'center' });
+  });
+
+  test('dopo 2600 ms torna il sottotitolo', async () => {
+    await setup({ ...newProgress(), coins: 0 });
+    await fireEvent.press(screen.getByTestId('games-sudoku-hard'));
+    await wait(BLOCKED_MESSAGE_MS - 1);
+    expect(sub().props.children).toBe(NO_COINS_IT);
+    await wait(1);
+    expect(sub().props.children).toBe(SUB_IT);
+    expect(styleOfSub()).toMatchObject({ color: '#d6e6ff' });
+    expect(BLOCKED_MESSAGE_MS).toBe(2600);
+  });
+
+  test('un altro tocco rimette a 2600 ms il tempo della riga', async () => {
+    await setup({ ...newProgress(), coins: 0 });
+    await fireEvent.press(screen.getByTestId('games-memory-easy'));
+    await wait(2000);
+    await fireEvent.press(screen.getByTestId('games-sliding-easy'));
+    await wait(BLOCKED_MESSAGE_MS - 1);
+    expect(sub().props.children).toBe(NO_COINS_IT);
+    await wait(1);
+    expect(sub().props.children).toBe(SUB_IT);
+    expect(sound.played).toEqual(['blocked', 'blocked']);
+  });
+
+  test('con ✨ a sufficienza il tocco avvia il rompicapio e il sottotitolo resta', async () => {
+    const { onPlay } = await setup({ ...newProgress(), coins: PUZZLE_COST });
+    await fireEvent.press(screen.getByTestId('games-memory-easy'));
+    expect(onPlay).toHaveBeenCalledWith('memory', 'easy');
+    expect(sub().props.children).toBe(SUB_IT);
+  });
+
+  test('la riga segue la lingua', async () => {
+    await setup({ ...newProgress(), coins: 0 }, 'en');
+    await fireEvent.press(screen.getByTestId('games-memory-easy'));
+    expect(sub().props.children).toBe('Not enough coins. Earn stars and collect golden tiles.');
+    await wait(BLOCKED_MESSAGE_MS);
+    expect(sub().props.children).toBe('Spend coins to play: each puzzle costs 1 coin. Your first win earns 2!');
   });
 });
 
