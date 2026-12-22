@@ -61,6 +61,11 @@ describe('Cardboard', () => {
     expect(flat(children[1])).toMatchObject({ overflow: 'hidden' });
   });
 
+  test('il colore dell\'ombra si può cambiare', async () => {
+    await render(<Cardboard width={60} height={50} radius={12} shadow={4} shadowColor="#b49a5e" />);
+    expect(flat(tree().children[0])).toMatchObject({ top: 4, backgroundColor: '#b49a5e' });
+  });
+
   test('senza ombra, o con 0, la vista dell\'ombra non c\'è', async () => {
     const { rerender } = await render(<Cardboard width={10} height={10} radius={2} />);
     expect(tree().children).toHaveLength(1);
