@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Image, PixelRatio, StyleSheet, View } from 'react-native';
-import { Group, ImageFormat, ImageSVG, drawAsImage, matchFont, rect as clipRect, type SkFont, type SkSVG } from '@shopify/react-native-skia';
+import { ColorMatrix, Group, ImageFormat, ImageSVG, Paint, drawAsImage, matchFont, rect as clipRect, type SkFont, type SkSVG } from '@shopify/react-native-skia';
 import type { Palette } from '../infrastructure/content/legacyThemes';
 import type { BarSlot } from './selectionBarView';
 import { StaticTile, designBox } from './tile';
@@ -12,9 +12,10 @@ export const MINI_PAD = 6;
 export const MINI_RECENT = { w: 24, h: 31 } as const;
 
 const cache = new Map<string, Promise<string | null>>();
-type FlatSize = { w: number; h: number };
+/** La misura di una miniatura piatta e, se serve, la matrice 4×5 di un filtro di colore (il `filter` CSS dell'originale). */
+type FlatSize = { w: number; h: number; matrix?: readonly number[] };
 const miniKey = (slot: BarSlot, palette: Palette, flat?: FlatSize) =>
-  flat ? `flat|${slot}|${Math.ceil(flat.w)}x${Math.ceil(flat.h)}` : `${slot}|${palette[3]}|${palette[4]}`;
+  flat ? `flat|${slot}|${Math.ceil(flat.w)}x${Math.ceil(flat.h)}${flat.matrix ? `|${flat.matrix.map((v) => v.toFixed(4)).join(',')}` : ''}` : `${slot}|${palette[3]}|${palette[4]}`;
 
 function markFont(): SkFont | null {
   try {
@@ -47,7 +48,13 @@ export function loadMiniTileUri(slot: BarSlot, svg: SkSVG | null, palette: Palet
               <Group transform={[{ scale: dpr }]}>
                 <Group clip={clipRect(box.x, box.y, box.width, box.height)}>
                   <Group transform={[{ translateX: box.x }, { translateY: box.y }]}>
-                    <ImageSVG svg={svg} width={box.width} height={box.height} />
+                    {flat.matrix ? (
+                      <Group layer={<Paint><ColorMatrix matrix={[...flat.matrix]} /></Paint>}>
+                        <ImageSVG svg={svg} width={box.width} height={box.height} />
+                      </Group>
+                    ) : (
+                      <ImageSVG svg={svg} width={box.width} height={box.height} />
+                    )}
                   </Group>
                 </Group>
               </Group>
@@ -85,23 +92,24 @@ function useMiniTileUri(slot: BarSlot, svgs: readonly (SkSVG | null)[], palette:
   const key = miniKey(slot, palette, flat);
   const fw = flat?.w;
   const fh = flat?.h;
+  const matrix = flat?.matrix;
   useEffect(() => {
     let cancelled = false;
-    loadMiniTileUri(slot, svg, palette, fw !== undefined && fh !== undefined ? { w: fw, h: fh } : undefined).then((uri) => {
+    loadMiniTileUri(slot, svg, palette, fw !== undefined && fh !== undefined ? { w: fw, h: fh, matrix } : undefined).then((uri) => {
       if (!cancelled) setLoaded({ key, uri });
     });
     return () => {
       cancelled = true;
     };
-  }, [slot, svg, palette, key, fw, fh]);
+  }, [slot, svg, palette, key, fw, fh, matrix]);
   return loaded?.key === key ? loaded.uri : null;
 }
 
-type MiniTileProps = { slot: BarSlot; svgs: readonly (SkSVG | null)[]; palette: Palette; width: number; height: number; flat?: boolean; testID?: string };
+type MiniTileProps = { slot: BarSlot; svgs: readonly (SkSVG | null)[]; palette: Palette; width: number; height: number; flat?: boolean; /** Con `flat`: la matrice di un filtro di colore da applicare al disegno. */ colorMatrix?: readonly number[]; testID?: string };
 
 /** Una tessera in miniatura; decorativa (il nome è nel testo della barra). Con `flat` disegna solo il vettore centrato senza corpo 3D. */
-export function MiniTile({ slot, svgs, palette, width, height, flat, testID }: MiniTileProps) {
-  const uri = useMiniTileUri(slot, svgs, palette, flat ? { w: width, h: height } : undefined);
+export function MiniTile({ slot, svgs, palette, width, height, flat, colorMatrix, testID }: MiniTileProps) {
+  const uri = useMiniTileUri(slot, svgs, palette, flat ? { w: width, h: height, matrix: colorMatrix } : undefined);
   const k = width / MINI_FACE.w;
   const imgW = flat ? width : (MINI_FACE.w + MINI_PAD) * k;
   const imgH = flat ? height : (MINI_FACE.h + MINI_PAD) * k;
