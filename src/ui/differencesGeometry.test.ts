@@ -1,6 +1,7 @@
 import { HUE_ROTATE_DEGREES, HUE_SATURATE } from '../domain/differencesPuzzle';
 import { CARDBOARD } from './cardboard';
-import { BADGE, BODY_GAP, CELL, GRID_GAP, HUE_MATRIX, NOTE, RING, differencesCellHeight, differencesCellWidth, differencesInner, hueSaturateMatrix } from './differencesGeometry';
+import { BODY_GAP } from './puzzleLayout';
+import { BADGE, CELL, GRID_GAP, HUE_MATRIX, NOTE, RING, differencesCellHeight, differencesCellWidth, differencesInner, hueSaturateMatrix } from './differencesGeometry';
 
 // Misure e colori letti dal sorgente dell'originale: il CSS e le righe di `buildDiff`
 const fs: { readFileSync(file: string, encoding: string): string } = jest.requireActual('fs');

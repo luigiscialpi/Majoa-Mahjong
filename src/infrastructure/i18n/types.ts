@@ -68,6 +68,7 @@ export type Locale = {
   puzzleSoon: string;
   /** Sudoku: nomi per il lettore di schermo (casella, animale, cancella) e avviso di un animale sbagliato. */
   pzCell: string;
+  pzJar: string;
   pzAnimal: string;
   pzErase: string;
   pzWrong: string;

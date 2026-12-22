@@ -8,11 +8,11 @@ import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
 import { Cardboard } from './Cardboard';
+import { FlatButton } from './FlatButton';
 import { ARROW, GOAL_SIZE, HINT_RING_OFFSET, HINT_WIDTH, MAZE_COLORS, PANEL_RADIUS, PANEL_SHADOW, WALL, WALL_COLOR, mazeCellSize, mazePanelSize, playerSize } from './mazeGeometry';
 import { MiniTile } from './miniTiles';
 import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
-import { colors } from './theme/colors';
 import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
 import { useTimedFlag } from './useTimedFlag';
@@ -129,11 +129,7 @@ export function MazeScreen({ difficulty, store, progress, onProgress, onExit, se
         </Cardboard>
         <View style={styles.arrows}>
           {ARROWS.map(({ direction, symbol }) => (
-            <Cardboard key={direction} width={ARROW.width} height={ARROW.height} radius={ARROW.radius} shadow={ARROW.shadow} from={colors.btn} to={colors.btn} shadowColor={colors.btnShadow}>
-              <Pressable onPress={() => go(directionTarget(game, direction))} style={styles.arrow} accessibilityRole="button" accessibilityLabel={symbol} testID={`maze-arrow-${direction}`}>
-                <Text style={styles.arrowText}>{symbol}</Text>
-              </Pressable>
-            </Cardboard>
+            <FlatButton key={direction} width={ARROW.width} height={ARROW.height} radius={ARROW.radius} shadow={ARROW.shadow} label={symbol} size={ARROW.size} onPress={() => go(directionTarget(game, direction))} accessibilityLabel={symbol} testID={`maze-arrow-${direction}`} />
           ))}
         </View>
       </ScrollView>
@@ -150,7 +146,4 @@ const styles = StyleSheet.create({
   goal: { fontSize: GOAL_SIZE },
   hint: { position: 'absolute', top: HINT_RING_OFFSET, left: HINT_RING_OFFSET, right: HINT_RING_OFFSET, bottom: HINT_RING_OFFSET, borderWidth: HINT_WIDTH, borderColor: MAZE_COLORS.hint },
   arrows: { flexDirection: 'row', gap: ARROW.gap, justifyContent: 'center', paddingBottom: ARROW.shadow },
-  // `borderWidth` esplicito con `overflow: 'hidden'` (`docs/rendering.md`); il fondo è il cartone dietro
-  arrow: { width: ARROW.width, height: ARROW.height, borderRadius: ARROW.radius, borderWidth: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: ARROW.size, fontWeight: '700', color: colors.btnInk },
 });

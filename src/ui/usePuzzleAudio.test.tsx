@@ -71,6 +71,13 @@ describe('suoni e vibrazioni', () => {
     expect(fake.haptics).toEqual(['warning']);
   });
 
+  test('undo: «undo» e vibrazione leggera', async () => {
+    const fake = await setup();
+    await act(async () => latest.audio!.undo());
+    expect(fake.played).toEqual(['undo']);
+    expect(fake.haptics).toEqual(['light']);
+  });
+
   test('le funzioni restano le stesse a ogni disegno, con lo stesso servizio', async () => {
     const fake = createFakeSoundService();
     const { rerender } = await render(<Harness phase="starting" service={fake.service} />);

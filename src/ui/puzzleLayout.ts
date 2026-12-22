@@ -9,5 +9,8 @@ export function sizeFor(columns: number, rows: number, pad: number, windowWidth:
   return Math.max(34, Math.floor(Math.min(availableWidth / columns, (windowHeight - pad) / rows)));
 }
 
+/** `#puzBody`: l'intervallo di 12 tra le parti di un rompicapo (la frase, le griglie, i pulsanti). */
+export const BODY_GAP = 12;
+
 /** `.hintA`: un anello di 4 dp giallo, a 2 dp dal bordo esterno della casella (`outline-offset: -2px`). */
 export const HINT_RING = { color: '#ffe27a', width: 4, inset: 2 } as const;

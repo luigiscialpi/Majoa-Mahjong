@@ -62,6 +62,7 @@ const locale: Locale = {
   tabGames: 'Giochi',
   puzzleSoon: 'In arrivo',
   pzCell: 'Casella {n}',
+  pzJar: 'Barattolo {n}',
   pzAnimal: 'Animale {n}',
   pzErase: 'Cancella',
   pzWrong: 'Sbagliato',

@@ -1,8 +1,7 @@
 import { HUE_ROTATE_DEGREES, HUE_SATURATE } from '../domain/differencesPuzzle';
 import { sizeFor } from './puzzleLayout';
 
-/** Le misure e i colori di Trova le differenze, come nell'originale: `#puzBody`, `.dgrid`, `.dcell`, `.bdg`, `.difnote` e le righe di `buildDiff`. */
-export const BODY_GAP = 12;
+/** Le misure e i colori di Trova le differenze, come nell'originale: `.dgrid`, `.dcell`, `.bdg`, `.difnote` e le righe di `buildDiff`. */
 export const GRID_GAP = 6;
 /** `.dcell`: cartone con 3 di margine, raggio 10 e ombra piena di 3; l'altezza è 1,18 volte la larghezza, che non supera 96. */
 export const CELL = { pad: 3, radius: 10, shadow: 3, ratio: 1.18, maxWidth: 96 } as const;

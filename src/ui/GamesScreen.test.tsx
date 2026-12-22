@@ -43,20 +43,20 @@ describe('elenco dei rompicapi', () => {
     await setup(undefined, 'en');
     expect(screen.getByText('Games')).toBeTruthy();
     expect(screen.getByText('Spot the differences')).toBeTruthy();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(4);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(3);
   });
 
   test('in francese titolo e scritta «in arrivo»', async () => {
     await setup(undefined, 'fr');
     expect(screen.getByText('Jeux')).toBeTruthy();
-    expect(screen.getAllByText('Bientôt')).toHaveLength(4);
+    expect(screen.getAllByText('Bientôt')).toHaveLength(3);
   });
 
-  test('si possono giocare Memory, Pezzo mancante, Sudoku, Puzzle scorrevole, Labirinto e Trova le differenze: gli altri quattro sono «In arrivo» e non hanno pulsanti', async () => {
+  test('si possono giocare Memory, Pezzo mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze e Smista i barattoli: gli altri tre sono «In arrivo» e non hanno pulsanti', async () => {
     await setup();
-    expect(screen.getAllByText('In arrivo')).toHaveLength(4);
-    expect(screen.getAllByRole('button')).toHaveLength(18);
-    for (const id of ['jars', 'links', 'wordSearch', 'dots']) {
+    expect(screen.getAllByText('In arrivo')).toHaveLength(3);
+    expect(screen.getAllByRole('button')).toHaveLength(21);
+    for (const id of ['links', 'wordSearch', 'dots']) {
       expect(within(screen.getByTestId(`games-row-${id}`)).getByText('In arrivo')).toBeTruthy();
     }
   });
@@ -129,7 +129,7 @@ describe('Memory: difficoltà e stelle', () => {
 
   test('senza ✨ le difficoltà sono grigie e non avviano niente', async () => {
     const { onPlay } = await setup({ ...newProgress(), coins: 0 });
-    for (const id of ['memory', 'missingPiece', 'sudoku', 'sliding', 'maze', 'differences']) {
+    for (const id of ['memory', 'missingPiece', 'sudoku', 'sliding', 'maze', 'differences', 'jars']) {
       for (const difficulty of ['easy', 'medium', 'hard']) {
         expect(screen.getByTestId(`games-${id}-${difficulty}`).props.accessibilityState.disabled).toBe(true);
         await fireEvent.press(screen.getByTestId(`games-${id}-${difficulty}`));
@@ -140,7 +140,7 @@ describe('Memory: difficoltà e stelle', () => {
 });
 
 describe('senza ✨ il tocco suona «blocked»', () => {
-  const PLAYABLE = ['memory', 'missingPiece', 'sudoku', 'sliding', 'maze', 'differences'];
+  const PLAYABLE = ['memory', 'missingPiece', 'sudoku', 'sliding', 'maze', 'differences', 'jars'];
   const DIFFICULTIES = ['easy', 'medium', 'hard'];
 
   test('toccare una difficoltà senza ✨ fa «blocked» con la vibrazione di avvertimento e non avvia niente', async () => {
@@ -186,7 +186,7 @@ describe('senza ✨ il tocco suona «blocked»', () => {
 
   test('le righe «In arrivo» non hanno niente da toccare e non suonano', async () => {
     await setup({ ...newProgress(), coins: 0 });
-    expect(within(screen.getByTestId('games-row-jars')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(screen.getByTestId('games-row-links')).queryAllByRole('button')).toHaveLength(0);
     expect(sound.played).toEqual([]);
   });
 });

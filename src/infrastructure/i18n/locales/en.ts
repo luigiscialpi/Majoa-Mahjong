@@ -62,6 +62,7 @@ const locale: Locale = {
   tabGames: 'Games',
   puzzleSoon: 'Coming soon',
   pzCell: 'Cell {n}',
+  pzJar: 'Jar {n}',
   pzAnimal: 'Animal {n}',
   pzErase: 'Erase',
   pzWrong: 'Wrong',

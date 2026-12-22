@@ -1,4 +1,4 @@
-import { HINT_RING, sizeFor } from './puzzleLayout';
+import { BODY_GAP, HINT_RING, sizeFor } from './puzzleLayout';
 
 // `sizeFor` e `.hintA` letti dal sorgente dell'originale
 const fs: { readFileSync(file: string, encoding: string): string } = jest.requireActual('fs');
@@ -30,6 +30,12 @@ describe('sizeFor', () => {
       }
     }
     expect(different).toEqual([]);
+  });
+});
+
+describe('BODY_GAP', () => {
+  test('`#puzBody`: le parti stanno a 12 una dall\'altra', () => {
+    expect(BODY_GAP).toBe(Number(/#puzBody\{[^}]*gap:(\d+)px/.exec(html)![1]));
   });
 });
 
