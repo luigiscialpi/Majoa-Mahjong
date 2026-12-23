@@ -18,6 +18,7 @@ import {
   isJarsWon,
   jarsStars,
   movesOnto,
+  searchJars,
   solveJars,
   tapJar,
   undoJar,
@@ -78,7 +79,7 @@ describe('le costanti, come nell\'originale', () => {
     expect(SCRAMBLE_ATTEMPTS).toBe(Number(/movesOnto\(jars\)<\d+&&att<(\d+)/.exec(buildJars)![1]));
   });
 
-  test('stelle a 1,3 e 2,2 volte le mosse del rimescolamento, esito dopo 400 ms', () => {
+  test('stelle a 1,3 e 2,2 volte il riferimento (nell\'originale le mosse del rimescolamento), esito dopo 400 ms', () => {
     expect(buildJars).toContain('var st=puz.moves<=puz.par*1.3?3:(puz.moves<=puz.par*2.2?2:1)');
     expect([STARS_3_FACTOR, STARS_2_FACTOR]).toEqual([1.3, 2.2]);
     expect(JARS_WIN_DELAY_MS).toBe(Number(/puzWin\(st,(\d+)\)/.exec(buildJars)![1]));
@@ -102,7 +103,7 @@ describe('le costanti, come nell\'originale', () => {
 
 describe('createJars', () => {
   test.each(DIFFICULTIES)('%s: ogni specie ha 4 animali, nessun barattolo è oltre i 5 e ci sono 2 barattoli in più delle specie', (difficulty) => {
-    const { kinds, scramble } = JARS_CONFIG[difficulty];
+    const { kinds } = JARS_CONFIG[difficulty];
     for (let seed = 1; seed <= 100; seed++) {
       const s = newGame(difficulty, seed);
       expect(s.jars).toHaveLength(kinds + 2);
@@ -110,25 +111,19 @@ describe('createJars', () => {
       expect(s.jars.every((j) => j.length <= JAR_CAPACITY)).toBe(true);
       for (let kind = 0; kind < kinds; kind++) expect(s.jars.flat().filter((x) => x === kind)).toHaveLength(JAR_FILL);
       expect(s.par).toBeGreaterThan(0);
-      expect(s.par).toBeLessThanOrEqual(scramble);
       expect(movesOnto(s.jars)).toBeGreaterThanOrEqual(MIN_MOVES_ONTO);
       expect([s.moves, s.hintsUsed, s.selected, s.history]).toEqual([0, 0, null, []]);
     }
   });
 
-  // Come nell'originale, il rimescolamento si ferma quando non ha più mosse valide (nessun animale che si possa togliere): `par` può restare
-  // sotto le mosse volute, in Difficile più di una volta su due (con 300 semi: mediana 19 su 100); le stelle si misurano su quel `par`
-  test.each(DIFFICULTIES)('%s: specie con animali diversi del pool e il rimescolamento si ferma alle mosse volute o prima', (difficulty) => {
-    const { kinds, scramble } = JARS_CONFIG[difficulty];
-    let full = 0;
+  test.each(DIFFICULTIES)('%s: specie con animali diversi del pool', (difficulty) => {
+    const { kinds } = JARS_CONFIG[difficulty];
     for (let seed = 1; seed <= 100; seed++) {
       const s = newGame(difficulty, seed);
       expect(new Set(s.designs).size).toBe(kinds);
       expect(s.designs.every((d) => POOL.includes(d))).toBe(true);
-      if (s.par === scramble) full++;
       expect(isJarsWon(s)).toBe(false);
     }
-    expect(full).toBeGreaterThanOrEqual(30);
   });
 
   test('stesso seme, stessa partita; semi diversi, partite diverse', () => {
@@ -146,6 +141,67 @@ describe('createJars', () => {
       expect(solveJars(s.jars)).toEqual(originalSolve(s.jars as number[][], JAR_CAPACITY));
       expect(solveJars(s.jars)).not.toBeNull();
     }
+  });
+});
+
+/** Le mosse che servono davvero, al minimo (ricerca in ampiezza): per controllare che il riferimento non sia più corto del possibile. */
+function shortest(jars: readonly (readonly number[])[]): number {
+  const solved = (st: number[][]) => st.every((j) => j.length === 0 || (j.length === JAR_FILL && j.every((x) => x === j[0])));
+  const key = (st: number[][]) => st.map((j) => j.join('')).sort().join('|');
+  let frontier = [jars.map((j) => [...j])];
+  const seen = new Set([key(frontier[0])]);
+  for (let depth = 0; frontier.length; depth++) {
+    if (frontier.some(solved)) return depth;
+    const next: number[][][] = [];
+    for (const st of frontier) {
+      st.forEach((from, a) =>
+        st.forEach((to, b) => {
+          if (a === b || !from.length || to.length >= JAR_CAPACITY || (to.length && to[to.length - 1] !== from[from.length - 1])) return;
+          const ns = st.map((j) => [...j]);
+          ns[b].push(ns[a].pop()!);
+          if (!seen.has(key(ns))) (seen.add(key(ns)), next.push(ns));
+        }),
+      );
+    }
+    frontier = next;
+  }
+  return -1;
+}
+
+describe('il riferimento delle stelle: la soluzione del solutore', () => {
+  test.each(DIFFICULTIES)('%s: `par` è la lunghezza della soluzione trovata sulla partita', (difficulty) => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = newGame(difficulty, seed);
+      expect(s.par).toBe(searchJars(s.jars)!.length);
+    }
+  });
+
+  test('non è il numero delle mosse del rimescolamento: in Difficile è molto sotto le 100', () => {
+    const pars = Array.from({ length: 100 }, (_, i) => newGame('hard', i + 1).par);
+    expect(Math.max(...pars)).toBeLessThan(30);
+    expect(Math.min(...pars)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('non è più corto della soluzione più breve possibile (Facile e Medio)', () => {
+    for (const difficulty of ['easy', 'medium'] as const) {
+      for (let seed = 1; seed <= 15; seed++) {
+        const s = newGame(difficulty, seed);
+        expect(s.par).toBeGreaterThanOrEqual(shortest(s.jars));
+      }
+    }
+  });
+
+  test('se il solutore non trova niente nel suo limite resta il riferimento dell\'originale, le mosse del rimescolamento', () => {
+    // con un solo stato concesso il solutore non trova nulla: `par` diventa quello delle mosse fatte, anche 100 in Difficile
+    const fallback = Array.from({ length: 20 }, (_, i) => createJars('hard', POOL, i + 1, 1));
+    fallback.forEach((s, i) => expect(s.jars).toEqual(newGame('hard', i + 1).jars));
+    expect(Math.max(...fallback.map((s) => s.par))).toBe(100);
+    expect(fallback.filter((s, i) => s.par !== newGame('hard', i + 1).par).length).toBeGreaterThan(10);
+  });
+
+  test('la lunghezza è quella delle mosse: 0 se è già risolto, 1 con una mossa sola da fare', () => {
+    expect(searchJars([[0, 0, 0, 0], []])).toEqual({ first: null, length: 0 });
+    expect(searchJars([[0, 0, 0], [0], []])).toEqual({ first: [1, 0], length: 1 });
   });
 });
 
@@ -266,12 +322,12 @@ describe('vittoria', () => {
 describe('stelle', () => {
   const at = (moves: number, par: number) => jarsStars({ ...newGame('easy'), moves, par });
 
-  test('fino a 1,3 volte le mosse del rimescolamento 3, fino a 2,2 volte 2, oltre 1', () => {
+  test('fino a 1,3 volte il riferimento 3, fino a 2,2 volte 2, oltre 1', () => {
     // con 20 mosse: 20 × 1,3 = 26 e 20 × 2,2 = 44
     expect([1, 26, 27, 44, 45, 200].map((m) => at(m, 20))).toEqual([3, 3, 2, 2, 1, 1]);
   });
 
-  test('i limiti si ricalcolano con le mosse del rimescolamento di ogni partita', () => {
+  test('i limiti si ricalcolano con il riferimento di ogni partita', () => {
     expect([at(33, 26), at(34, 26), at(57, 26), at(58, 26)]).toEqual([3, 2, 2, 1]);
   });
 });

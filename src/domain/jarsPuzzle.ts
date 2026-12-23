@@ -20,7 +20,7 @@ export const JAR_FILL = 4;
 export const SCRAMBLE_TRIES = 6000;
 export const SCRAMBLE_ATTEMPTS = 80;
 export const MIN_MOVES_ONTO = 3;
-/** Stelle: fino a 1,3 volte le mosse del rimescolamento 3, fino a 2,2 volte 2, oltre 1. */
+/** Stelle: fino a 1,3 volte le mosse di riferimento 3, fino a 2,2 volte 2, oltre 1 (i fattori dell'originale). */
 export const STARS_3_FACTOR = 1.3;
 export const STARS_2_FACTOR = 2.2;
 /** Dopo l'ultima mossa, prima dell'esito (ms). */
@@ -43,7 +43,10 @@ export type JarsState = {
   /** L'animale (il disegno) di ogni specie. */
   readonly designs: readonly number[];
   readonly jars: Jars;
-  /** Le mosse del rimescolamento: il riferimento delle stelle (non il minimo possibile). */
+  /**
+   * Il riferimento delle stelle: le mosse della soluzione che il solutore trova all'inizio (non è detto che sia la più corta).
+   * L'originale usa le mosse del rimescolamento, che però mescola poco: la soluzione ne richiede molte meno.
+   */
   readonly par: number;
   /** Il barattolo scelto, che si alza; `null` se nessuno. */
   readonly selected: number | null;
@@ -92,13 +95,15 @@ function scramble(kinds: number, want: number, rng: Rng): { jars: number[][]; mo
 }
 
 /** Una partita nuova: le specie sono animali sorteggiati dal `pool`, il rimescolamento parte dai barattoli ordinati (`buildJars`). */
-export function createJars(difficulty: PuzzleDifficulty, pool: readonly number[], seed: number): JarsState {
+export function createJars(difficulty: PuzzleDifficulty, pool: readonly number[], seed: number, limit = SOLVER_NODE_LIMIT): JarsState {
   const { kinds, scramble: want } = JARS_CONFIG[difficulty];
   if (pool.length < kinds) throw new RangeError(`servono almeno ${kinds} animali, ce ne sono ${pool.length}`);
   const rng = createRng(seed);
   const designs = rng.shuffle([...pool]).slice(0, kinds);
   const { jars, moves } = scramble(kinds, want, rng);
-  return { difficulty, kinds, designs, jars, par: moves, selected: null, moves: 0, history: [], hintsUsed: 0 };
+  // Se il solutore non trova una soluzione nel suo limite (nelle prove non è mai successo) resta il riferimento dell'originale
+  const par = searchJars(jars, limit)?.length || moves;
+  return { difficulty, kinds, designs, jars, par, selected: null, moves: 0, history: [], hintsUsed: 0 };
 }
 
 export function isJarsWon(state: JarsState): boolean {
@@ -145,10 +150,11 @@ export function undoJar(state: JarsState): JarsState {
 type Node = { st: number[][]; g: number; f: number; first: JarMove | null };
 
 /**
- * La prima mossa di una soluzione trovata con una ricerca a costo minimo (`jarsSolve`): `[]` se è già risolto, `null` se in 60000
- * stati non ne trova. L'euristica, le mosse escluse e lo scambio nell'heap sono quelli dell'originale, così la mossa suggerita è la stessa.
+ * La ricerca di `jarsSolve` (a costo minimo, con l'euristica pesata 2): la prima mossa della soluzione trovata (`null` se è già
+ * risolto) e quante mosse è lunga; `null` se in 60000 stati non ne trova. L'euristica, le mosse escluse e lo scambio nell'heap
+ * sono quelli dell'originale, così la soluzione è la stessa.
  */
-export function solveJars(jars: Jars, limit = SOLVER_NODE_LIMIT): JarMove | readonly [] | null {
+export function searchJars(jars: Jars, limit = SOLVER_NODE_LIMIT): { first: JarMove | null; length: number } | null {
   const heap: Node[] = [];
   const seen = new Set<string>();
   const key = (st: readonly (readonly number[])[]) => st.map((j) => j.join('')).join('|');
@@ -205,7 +211,7 @@ export function solveJars(jars: Jars, limit = SOLVER_NODE_LIMIT): JarMove | read
   while (heap.length && nodes++ < limit) {
     const n = pop();
     const st = n.st;
-    if (st.every(solvedJar)) return n.first ?? [];
+    if (st.every(solvedJar)) return { first: n.first, length: n.g };
     for (let a = 0; a < st.length; a++) {
       if (!st[a].length) continue;
       const top = st[a][st[a].length - 1];
@@ -225,6 +231,12 @@ export function solveJars(jars: Jars, limit = SOLVER_NODE_LIMIT): JarMove | read
   return null;
 }
 
+/** La prima mossa della soluzione di `searchJars`, come `jarsSolve`: `[]` se è già risolto, `null` se non ne trova. */
+export function solveJars(jars: Jars, limit = SOLVER_NODE_LIMIT): JarMove | readonly [] | null {
+  const found = searchJars(jars, limit);
+  return found ? (found.first ?? []) : null;
+}
+
 /**
  * L'aiuto: consuma un aiuto e dà la prima mossa della soluzione trovata, o `null` come mossa se da qui non ne trova («usa Annulla»,
  * come l'originale). `null` senza aiuti o a partita vinta.
@@ -235,7 +247,7 @@ export function hintJars(state: JarsState): { state: JarsState; move: JarMove | 
   return { state: { ...state, hintsUsed: state.hintsUsed + 1 }, move: solution && solution.length === 2 ? [solution[0], solution[1]] : null };
 }
 
-/** Fino a 1,3 volte le mosse del rimescolamento 3 stelle, fino a 2,2 volte 2, oltre 1. */
+/** Fino a 1,3 volte le mosse di riferimento (`par`) 3 stelle, fino a 2,2 volte 2, oltre 1: i fattori dell'originale. */
 export function jarsStars(state: JarsState): Stars {
   return state.moves <= state.par * STARS_3_FACTOR ? 3 : state.moves <= state.par * STARS_2_FACTOR ? 2 : 1;
 }
