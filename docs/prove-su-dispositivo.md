@@ -268,5 +268,14 @@ Quasi completa: provata il 24 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Androi
 Differenze note dall'originale: un secondo dito non comincia un altro tracciato; l'aiuto chiesto durante un trascinamento lo annulla (l'originale lasciava caselle occupate); il sorteggio usa il seme della partita.
 Atteso: nessuna casella bianca o tagliata, anelli e animali centrati. Automatizzabile: sì per il trascinamento con `adb shell input swipe` (una linea sola), no per i tracciati a gomito; `resource-id` `links-board`, `links-cell-N` (N da 0 a lato² − 1), `links-animal-N`, `links-ring-N`, `links-dot-N`, `links-pairs`, `links-hint`, `links-back`, `links-coins`, `links-note`, `links-win`. Per vincere senza trascinare a mano bastano gli aiuti solo in Facile (3 coppie).
 
+### P27. Cerca parole
+Verificata a mano dall'utente il 24 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `52505cc`). Si apre dalla scheda Giochi (P9) o con il link `adb shell am start -a android.intent.action.VIEW -d "majoa://puzzle?id=wordSearch&difficulty=easy" it.luigiscialpi.majoa` (anche `medium` e `hard`).
+1. Costo 1 ✨ all'apertura; testata con ‹, «Parole: 0/4» (5 in Medio, 6 in Difficile), «Aiuto (3)» e lista delle parole nella lingua attiva (`it`/`en`/`fr`).
+2. Griglia 6×6, 7×7 o 8×8 su pannello crema `#fff7dd` (raggio 12, ombra 5) con caselle `#fffdf3` (selezionata `#ffd9a0`, trovata `#9be37a`).
+3. Si tocca la prima lettera e poi l'ultima (funziona anche al contrario); una parola giusta suona `match` e si barra nella lista; una coppia sbagliata di celle diverse suona `blocked` e conta un errore.
+4. Aiuto evidenzia la prima lettera di una parola non trovata con anello giallo `#ffe27a` (non pulsante) per 3,2 s e tetto a 2 ★.
+5. Vittoria 0,45 s dopo l'ultima parola (≤ 1 errore → 3★, ≤ 4 → 2★, oltre → 1★); uscita senza mosse rimborsa la ✨; senza ✨ mostra l'avviso e nessuna griglia.
+`testID`: `wordSearch-board`, `wordSearch-list`, `wordSearch-word-<PAROLA>`, `wordSearch-cell-<N>`, `wordSearch-hint-<N>`, `wordSearch-info`, `wordSearch-hint`, `wordSearch-back`, `wordSearch-coins`, `wordSearch-note`, `wordSearch-notice`.
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
