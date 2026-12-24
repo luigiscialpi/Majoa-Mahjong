@@ -379,7 +379,21 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             </View>
           </View>
 
-          {/* 9. Ripristino */}
+          {/* 9. Modalità prova */}
+          <View style={styles.group}>
+            <Text style={styles.groupTitle}>{t('testModeShort')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48 }} testID="prova-row">
+              <Text style={{ flex: 1, fontFamily: fontFamilies.body, fontSize: 15, color: colors.ink }}>{t('testMode')}</Text>
+              <Switch
+                value={settings.testMode}
+                onValueChange={(v) => void updateSetting('testMode', v)}
+                accessibilityLabel={t('testMode')}
+                testID="prova-switch"
+              />
+            </View>
+          </View>
+
+          {/* 10. Ripristino */}
           <View style={styles.resetContainer}>
             <Button
               label={t('setReset')}
@@ -487,7 +501,7 @@ const styles = StyleSheet.create({
   headerSpacer: { width: 44 },
   scrollContent: {
     paddingHorizontal: 14,
-    paddingBottom: 40,
+    paddingBottom: 96,
     gap: 16,
   },
   group: {

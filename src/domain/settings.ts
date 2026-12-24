@@ -51,6 +51,8 @@ export type Settings = {
   tilePalette: TilePalette;
   /** Spiegazioni che l'utente ha scelto di non vedere più (la spunta «Non mostrare più»). */
   introsDismissed: readonly IntroId[];
+  /** Modalità prova: apre tutti i livelli e le isole per testing. */
+  testMode: boolean;
 };
 
 /**
@@ -85,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bgPalette: 'level',
   tilePalette: 'level',
   introsDismissed: [],
+  testMode: true,
 };
 
 /**
@@ -123,6 +126,7 @@ export function validateSettings(input: unknown): Settings {
     : DEFAULT_SETTINGS.tilePalette;
   // Solo spiegazioni note, una volta sola, nell'ordine di `INTRO_IDS`; qualunque altro valore si ignora
   const introsDismissed = Array.isArray(raw.introsDismissed) ? INTRO_IDS.filter((id) => (raw.introsDismissed as unknown[]).includes(id)) : DEFAULT_SETTINGS.introsDismissed;
+  const testMode = typeof raw.testMode === 'boolean' ? raw.testMode : DEFAULT_SETTINGS.testMode;
 
   return {
     mascot,
@@ -142,6 +146,7 @@ export function validateSettings(input: unknown): Settings {
     bgPalette,
     tilePalette,
     introsDismissed,
+    testMode,
   };
 }
 

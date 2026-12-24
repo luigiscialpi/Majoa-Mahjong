@@ -10,8 +10,40 @@ import { SettingsProvider } from './SettingsProvider';
 import { LanguageProvider, locale, type Language } from '../infrastructure/i18n';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    useSharedValue: (v: unknown) => ({ value: v }),
+    useAnimatedStyle: (fn: () => unknown) => fn(),
+    useReducedMotion: () => false,
+    withRepeat: (v: unknown) => v,
+    withTiming: (v: unknown) => v,
+    cancelAnimation: () => {},
+    Easing: { sin: (t: number) => t, inOut: (fn: (t: number) => number) => fn },
+  };
+});
+
+const toggle = async (value: boolean) => {
+  const settings: Settings = { ...DEFAULT_SETTINGS, testMode: value };
+  await screen.rerender(
+    <LanguageProvider initial="it">
+      <SettingsProvider store={createMemorySettingsStore(settings)} initial={settings}>
+        <LevelPicker progress={lastProgress} islands={lastIslands} onPlay={lastOnPlay} />
+      </SettingsProvider>
+    </LanguageProvider>,
+  );
+};
+
+let lastProgress: Progress = newProgress();
+let lastIslands: readonly IslandInfo[] = legacyIslands;
+let lastOnPlay: (level: number, profile: Profile) => void = () => {};
 
 async function renderPicker(onPlay: (level: number, profile: Profile) => void = () => {}, progress: Progress = newProgress(), lang: Language = 'it', settings?: Settings) {
+  lastProgress = progress;
+  lastIslands = legacyIslands;
+  lastOnPlay = onPlay;
   const store = createMemorySettingsStore(settings);
   const view = await render(
     <LanguageProvider initial={lang}>
@@ -25,10 +57,6 @@ async function renderPicker(onPlay: (level: number, profile: Profile) => void = 
 
 const press = async (testID: string) => {
   await fireEvent.press(screen.getByTestId(testID));
-};
-
-const toggle = async (value: boolean) => {
-  await fireEvent(screen.getByTestId('prova-switch'), 'valueChange', value);
 };
 
 async function visitIsland(id: string) {
@@ -138,7 +166,6 @@ describe('modalità prova', () => {
   test('è accesa all’inizio e rende accessibili anche isole e Tris', async () => {
     await renderPicker();
     expect(texts()).toContain('Mappa delle isole');
-    expect(screen.getByTestId('prova-switch').props.value).toBe(true);
     expect(screen.getByTestId('island-flowers')).toBeTruthy();
     expect(screen.getByTestId('island-tris')).toBeTruthy();
     await pressLevel(95);
@@ -146,16 +173,14 @@ describe('modalità prova', () => {
   });
 
   test('spenta, i livelli consecutivi restano bloccati finché non si vince il precedente', async () => {
-    await renderPicker();
+    await renderPicker(() => {}, newProgress(), 'it', { ...DEFAULT_SETTINGS, testMode: false });
     await visitIsland('prologue');
-    await toggle(false);
     await press('level-1');
     expect(label(2)).toBe('Livello 2, bloccato. Vinci il livello 1 per aprire questo');
   });
 
   test('riaccendendola si può aprire ogni isola e livello della campagna', async () => {
-    await renderPicker();
-    await toggle(false);
+    await renderPicker(() => {}, newProgress(), 'it', { ...DEFAULT_SETTINGS, testMode: false });
     await toggle(true);
     await press('island-flowers');
     await press('level-90');
@@ -166,7 +191,7 @@ describe('modalità prova', () => {
 describe('progressi e accessibilità', () => {
   test('mostra le stelle per isola e livello', async () => {
     await renderPicker(() => {}, withStars({ 1: 3, 2: 0 }));
-    expect(islandText('prologue')).toContain('3 / 60 stelle');
+    expect(islandText('prologue')).toContain('3 / 60 ★');
     await visitIsland('prologue');
     await toggle(false);
     expect(label(1)).toBe('Livello 1, 3 stelle su 3');
@@ -192,7 +217,7 @@ describe('progressi e accessibilità', () => {
       expect(screen.getByTestId('island-tris')).toBeTruthy();
       expect(islandText('tris')).toContain(locale('it').trisRoomNote);
       expect(islandText('tris')).not.toContain('Modalità prova');
-      expect(islandText('tris')).toContain('0 / 30 stelle');
+      expect(islandText('tris')).toContain('0 / 30 ★');
     });
 
     test('il primo livello si gioca, gli altri si aprono in sequenza', async () => {
@@ -308,21 +333,20 @@ describe('anticipazione del livello speciale sulla mappa', () => {
       { id: 'prologue', levelIds: legacyIslands[0].levelIds, gift: 0 },
       { id: 'animals', levelIds: [22, 23, 24, 25], gift: 0 }, // il primo, il 22, è a coppie
     ];
+    const closedSettings: Settings = { ...DEFAULT_SETTINGS, testMode: false };
     await render(
       <LanguageProvider initial="it">
-        <SettingsProvider store={createMemorySettingsStore()}>
+        <SettingsProvider store={createMemorySettingsStore(closedSettings)} initial={closedSettings}>
           <LevelPicker progress={newProgress()} islands={islands} onPlay={() => {}} />
         </SettingsProvider>
       </LanguageProvider>,
     );
-    await toggle(false);
     expect(screen.getByTestId('island-animals')).toBeTruthy(); // è la prossima chiusa
     expect(screen.queryByTestId('teaser-animals')).toBeNull();
   });
 
   test('nella lingua attiva', async () => {
-    await renderPicker(() => {}, newProgress(), 'en');
-    await toggle(false);
+    await renderPicker(() => {}, newProgress(), 'en', { ...DEFAULT_SETTINGS, testMode: false });
     expect(screen.getByTestId('teaser-animals').props.children).toBe(locale('en').teaserLocked);
   });
 });

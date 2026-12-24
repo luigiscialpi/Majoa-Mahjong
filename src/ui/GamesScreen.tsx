@@ -63,7 +63,7 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
 
   return (
     <FeltBackground testID="games-bg">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 16 }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 84 }]}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">{t('tabGames')}</Text>
           <Text style={styles.coins} testID="games-coins">{`✨ ${progress.coins}`}</Text>

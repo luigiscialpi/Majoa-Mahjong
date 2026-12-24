@@ -1,27 +1,57 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../../infrastructure/i18n';
+import { AppIcon, type AppIconName } from '../../ui/AppIcon';
 import { colors } from '../../ui/theme/colors';
 import { fontFamilies } from '../../ui/theme/typography';
 
-/** Barra di navigazione in basso: Mappa, Giochi, Album e Impostazioni. La partita (`play`) e il rompicapo (`puzzle`) stanno fuori dalla barra, a tutto schermo. */
+const TAB_BAR_BG = '#0d2a25';
+const TAB_ACTIVE = '#f6cf63';
+const TAB_INACTIVE = '#8da8a0';
+const TAB_BAR_BASE_HEIGHT = 64;
+
+function tabIcon(name: AppIconName) {
+  return ({ focused }: { focused: boolean }) => (
+    <AppIcon name={name} size={26} color={focused ? TAB_ACTIVE : TAB_INACTIVE} glow={focused} />
+  );
+}
+
+/** Barra di navigazione in basso arrotondata: Mappa, Giochi, Album e Impostazioni. La partita (`play`) e il rompicapo (`puzzle`) stanno fuori dalla barra, a tutto schermo. */
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const padBottom = Math.max(8, insets.bottom);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.inkSoft,
-        tabBarLabelStyle: { fontFamily: fontFamilies.bodyBold, fontSize: 12 },
-        tabBarStyle: { backgroundColor: colors.feltB, borderTopColor: 'rgba(255,255,255,0.12)' },
+        tabBarActiveTintColor: TAB_ACTIVE,
+        tabBarInactiveTintColor: TAB_INACTIVE,
+        tabBarLabelStyle: { fontFamily: fontFamilies.bodyBold, fontSize: 12, marginTop: 2 },
+        tabBarItemStyle: { paddingTop: 4 },
+        tabBarStyle: {
+          position: 'absolute',
+          start: -1,
+          end: -1,
+          bottom: -1,
+          height: TAB_BAR_BASE_HEIGHT + padBottom + 1,
+          paddingTop: 6,
+          paddingBottom: padBottom + 1,
+          paddingHorizontal: 1,
+          backgroundColor: TAB_BAR_BG,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          borderTopWidth: 1,
+          borderTopColor: 'rgba(140, 200, 180, 0.18)',
+          elevation: 12,
+        },
         sceneStyle: { backgroundColor: colors.feltB },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t('tabMap'), tabBarButtonTestID: 'tab-map', tabBarIcon: () => <Text style={{ fontSize: 20 }}>🗺️</Text> }} />
-      <Tabs.Screen name="games" options={{ title: t('tabGames'), tabBarButtonTestID: 'tab-games', tabBarIcon: () => <Text style={{ fontSize: 20 }}>🧩</Text> }} />
-      <Tabs.Screen name="album" options={{ title: t('albBtn'), tabBarButtonTestID: 'tab-album', tabBarIcon: () => <Text style={{ fontSize: 20 }}>📒</Text> }} />
-      <Tabs.Screen name="settings" options={{ title: t('tabSettings'), tabBarButtonTestID: 'tab-settings', tabBarIcon: () => <Text style={{ fontSize: 20 }}>⚙️</Text> }} />
+      <Tabs.Screen name="index" options={{ title: t('tabMap'), tabBarButtonTestID: 'tab-map', tabBarIcon: tabIcon('tab-map') }} />
+      <Tabs.Screen name="games" options={{ title: t('tabGames'), tabBarButtonTestID: 'tab-games', tabBarIcon: tabIcon('tab-games') }} />
+      <Tabs.Screen name="album" options={{ title: t('albBtn'), tabBarButtonTestID: 'tab-album', tabBarIcon: tabIcon('tab-album') }} />
+      <Tabs.Screen name="settings" options={{ title: t('tabSettings'), tabBarButtonTestID: 'tab-settings', tabBarIcon: tabIcon('tab-settings') }} />
     </Tabs>
   );
 }

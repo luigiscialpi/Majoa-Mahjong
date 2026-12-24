@@ -47,7 +47,7 @@ export function AlbumScreen({ progress, islands }: AlbumScreenProps) {
 
   return (
     <FeltBackground testID="album-bg">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 16 }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 84 }]}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">{t('albBtn')}</Text>
           <Text style={styles.total} testID="album-total">{t('albSub', { a: total, b: totalCards })}</Text>

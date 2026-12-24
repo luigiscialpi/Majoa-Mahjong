@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PROFILES, type Profile } from '../domain/profile';
 import { islandStars, levelProgress, type IslandInfo, type Progress } from '../domain/progress';
@@ -8,6 +9,7 @@ import { PROFILE_KEYS, displayLevelNumber, islandName, starsText } from './forma
 import { isTrisRoomOpen, islandStatus, levelStatus } from './levelStatus';
 import { opensWithSpecialLevel } from './teaser';
 import { FeltBackground } from './FeltBackground';
+import { MAP_ASSETS, MAP_SEA_COLOR, islandArtFor } from './islandArt';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
 import { useTranslation, type Language } from '../infrastructure/i18n';
@@ -22,6 +24,9 @@ const LANGS: readonly Language[] = ['it', 'en', 'fr'];
 const LANG_LABELS: Record<Language, string> = { it: 'IT', en: 'EN', fr: 'FR' };
 const LANG_NAMES: Record<Language, string> = { it: 'Italiano', en: 'English', fr: 'Français' };
 
+const ISLAND_ART_MAX = 200;
+const PATH_DOTS = 5;
+
 type IslandRow = { island: IslandInfo; index: number; open: boolean; reason?: string; teaser: boolean };
 
 type LevelPickerProps = {
@@ -30,28 +35,193 @@ type LevelPickerProps = {
   onPlay: (level: number, profile: Profile) => void;
   /** Sopra la mappa: la scheda «Continua» e gli avvisi della home. */
   top?: ReactNode;
-  /** Apre la schermata delle impostazioni. */
 };
 
-/** Mappa della campagna e livelli dell'isola scelta (`docs/motore-livelli.md`, «Progressione e sblocco»). */
+/** Curva di Bézier quadratica: distribuisce i punti del sentiero tra il centro/bordo dell'isola sopra e quella sotto. */
+function DottedPath({ fromLeft, toCenter }: { fromLeft: boolean; toCenter?: boolean }) {
+  const x0 = fromLeft ? 31 : 69;
+  const x1 = toCenter ? 50 : fromLeft ? 68 : 32;
+  const cx = toCenter ? (fromLeft ? 41 : 59) : 50;
+  const y0 = 10;
+  const cy = toCenter ? 26 : 20;
+  const y1 = 46;
+  return (
+    <View style={styles.pathContainer} pointerEvents="none">
+      {Array.from({ length: PATH_DOTS }, (_, i) => {
+        const t = (i + 0.5) / PATH_DOTS;
+        const mt = 1 - t;
+        const x = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+        const y = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+        return (
+          <View key={i} style={[styles.pathGlow, { left: `${x}%`, top: y }]}>
+            <View style={styles.pathDot} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+type DriftingCloudProps = {
+  source: ImageSourcePropType;
+  style: StyleProp<ViewStyle>;
+  /** Ampiezza della deriva orizzontale (dp). */
+  driftX: number;
+  /** Ampiezza del galleggiamento verticale (dp). */
+  driftY?: number;
+  /** Durata di mezza oscillazione (ms). */
+  duration: number;
+  /** Direzione iniziale (+1 / -1) per desincronizzare i banchi. */
+  phase?: 1 | -1;
+  /** Specchia orizzontalmente la nuvola per variarne il profilo. */
+  flip?: boolean;
+};
+
+/** Nuvola pittorica animata su thread UI (statica se il sistema richiede riduzione del movimento). */
+function DriftingCloud({ source, style, driftX, driftY = 0, duration, phase = 1, flip = false }: DriftingCloudProps) {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(phase === 1 ? -1 : 1);
+
+  useEffect(() => {
+    if (reduced) {
+      progress.value = 0;
+      return;
+    }
+    progress.value = withRepeat(withTiming(phase === 1 ? 1 : -1, { duration, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(progress);
+  }, [duration, phase, progress, reduced]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: progress.value * driftX }, { translateY: progress.value * driftY }],
+  }));
+
+  return (
+    <Animated.View style={[style, animatedStyle]} pointerEvents="none">
+      <Image source={source} style={[styles.cloudImg, flip ? styles.cloudFlip : null]} resizeMode="contain" />
+    </Animated.View>
+  );
+}
+
+/** Strato posteriore di nuvole dietro all'isola chiusa per dare profondità e diffusione sul mare. */
+function CloudBack({ artSize }: { artSize: number }) {
+  return (
+    <View style={[styles.cloudLayer, { height: artSize + 24 }]} pointerEvents="none">
+      <DriftingCloud
+        source={MAP_ASSETS.cloudPuff}
+        style={[styles.cloudPos, { width: artSize * 1.15, height: artSize * 1.15 * 0.576, left: -artSize * 0.42, top: -artSize * 0.08, opacity: 0.66 }]}
+        driftX={12}
+        driftY={3}
+        duration={9400}
+        phase={1}
+        flip
+      />
+      <DriftingCloud
+        source={MAP_ASSETS.cloudWide}
+        style={[styles.cloudPos, { width: artSize * 1.6, height: artSize * 1.6 * 0.364, right: -artSize * 0.48, top: artSize * 0.22, opacity: 0.64 }]}
+        driftX={16}
+        driftY={2}
+        duration={11200}
+        phase={-1}
+      />
+      <DriftingCloud
+        source={MAP_ASSETS.cloudWide}
+        style={[styles.cloudPos, { width: artSize * 1.85, height: artSize * 1.85 * 0.364, left: -artSize * 0.42, bottom: -14, opacity: 0.78 }]}
+        driftX={10}
+        driftY={2}
+        duration={10600}
+        phase={1}
+        flip
+      />
+    </View>
+  );
+}
+
+/** Banco di nuvole pittoriche avvolgenti davanti alle isole chiuse per evocare scoperta e mistero. */
+function CloudVeil({ artSize }: { artSize: number }) {
+  return (
+    <View style={[styles.cloudLayer, { height: artSize + 24 }]} pointerEvents="none">
+      <DriftingCloud
+        source={MAP_ASSETS.cloudWide}
+        style={[styles.cloudPos, { width: artSize * 1.64, height: artSize * 1.64 * 0.364, left: -artSize * 0.3, bottom: -18, opacity: 0.9 }]}
+        driftX={13}
+        driftY={2}
+        duration={8400}
+        phase={-1}
+      />
+      <DriftingCloud
+        source={MAP_ASSETS.cloudPuff}
+        style={[styles.cloudPos, { width: artSize * 0.9, height: artSize * 0.9 * 0.576, left: -artSize * 0.36, bottom: artSize * 0.14, opacity: 0.78 }]}
+        driftX={11}
+        driftY={3}
+        duration={7600}
+        phase={1}
+      />
+      <DriftingCloud
+        source={MAP_ASSETS.cloudPuff}
+        style={[styles.cloudPos, { width: artSize * 0.88, height: artSize * 0.88 * 0.576, right: -artSize * 0.34, bottom: artSize * 0.18, opacity: 0.74 }]}
+        driftX={12}
+        driftY={3}
+        duration={8900}
+        phase={-1}
+        flip
+      />
+      <DriftingCloud
+        source={MAP_ASSETS.cloudWide}
+        style={[styles.cloudPos, { width: artSize * 1.44, height: artSize * 1.44 * 0.364, left: -artSize * 0.22, top: artSize * 0.04, opacity: 0.38 }]}
+        driftX={18}
+        driftY={2}
+        duration={12200}
+        phase={1}
+        flip
+      />
+    </View>
+  );
+}
+
+/** Medaglione dorato decorato con il numero centrato nel cerchio smeraldo (`(49.6%, 52.5%)` di `empty-locket.png`). */
+function IslandMedallion({ number }: { number: number }) {
+  return (
+    <View style={styles.medallion} pointerEvents="none">
+      <Image source={MAP_ASSETS.locket} style={styles.medallionImg} resizeMode="contain" />
+      <View style={styles.medallionInner}>
+        <Text style={styles.medallionNumber}>{number}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Nastro a pergamena con il nome dell'isola. */
+function IslandRibbon({ label, locked, tris }: { label: string; locked?: boolean; tris?: boolean }) {
+  return (
+    <View style={[styles.ribbonWrap, locked ? styles.ribbonLockedWrap : null]}>
+      <Image source={MAP_ASSETS.ribbon} style={[styles.ribbonImg, tris ? styles.ribbonTrisImg : null]} resizeMode="contain" />
+      <Text style={[styles.ribbonText, locked ? styles.ribbonTextLocked : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Mappa illustrata delle isole e griglia livelli dell'isola scelta (`docs/motore-livelli.md`). */
 export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps) {
   const insets = useSafeAreaInsets();
-  const [prova, setProva] = useState(true);
+  const { width } = useWindowDimensions();
   const [selectedIslandId, setSelectedIslandId] = useState<string | null>(null);
   const [reason, setReason] = useState<{ text: string } | null>(null);
   const { t, lang, setLang } = useTranslation();
   const { settings, updateSetting } = useSettings();
-  // Il profilo è l'impostazione «Difficoltà»: la scelta qui e quella nelle Impostazioni sono la stessa
+  const prova = settings.testMode;
   const profile = settings.defaultProfile;
-  const bgFeltA = settings.bgPalette !== 'level' ? BG_PALETTE_COLORS[settings.bgPalette].feltA : colors.feltA;
-  const bgFeltB = settings.bgPalette !== 'level' ? BG_PALETTE_COLORS[settings.bgPalette].feltB : colors.feltB;
+  const customBg = settings.bgPalette !== 'level';
+  const bgFeltA = settings.bgPalette !== 'level' ? BG_PALETTE_COLORS[settings.bgPalette].feltA : MAP_SEA_COLOR;
+  const bgFeltB = settings.bgPalette !== 'level' ? BG_PALETTE_COLORS[settings.bgPalette].feltB : '#0b2d24';
   const selectedIsland = islands.find((island) => island.id === selectedIslandId);
   const selectedTris = selectedIslandId === 'tris';
   const selectedLevelIds = selectedIsland?.levelIds ?? (selectedTris ? trisLevelIds : []);
   const selectedName = selectedIsland ? islandName(selectedIsland.id, t) : t('trisLabel');
   const trisStars = trisLevelIds.reduce((sum, id) => sum + levelProgress(progress, id).stars, 0);
+  const totalStars = islands.reduce((sum, island) => sum + islandStars(progress, island), 0) + trisStars;
 
-  // Il motivo di un livello chiuso sparisce da solo; un nuovo tocco lo sostituisce e riparte il conto.
   useEffect(() => {
     if (!reason) return;
     const id = setTimeout(() => setReason(null), REASON_MS);
@@ -61,20 +231,25 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
   const firstClosed = islands.findIndex((island, index) => !islandStatus(progress, islands, index, false, t).open);
   const mapRows: IslandRow[] = islands.flatMap((island, index) => {
     const status = islandStatus(progress, islands, index, prova, t);
-    // L'isola chiusa che segue lascia intravedere un livello speciale, per invogliare a finire quella prima
-    return status.open || index === firstClosed ? [{ island, index, open: status.open, reason: status.open ? undefined : status.reason, teaser: !status.open && opensWithSpecialLevel(island) }] : [];
+    return status.open || index === firstClosed
+      ? [{ island, index, open: status.open, reason: status.open ? undefined : status.reason, teaser: !status.open && opensWithSpecialLevel(island) }]
+      : [];
   });
 
-  const toggle = (
-    <View style={styles.prova} testID="prova-row">
-      <Text style={styles.provaText}>{t('testMode')}</Text>
-      <Switch value={prova} onValueChange={setProva} accessibilityLabel={t('testMode')} testID="prova-switch" />
-    </View>
-  );
+  const artSize = Math.min(ISLAND_ART_MAX, Math.max(164, Math.round(width * 0.51)));
+  const isMapView = !selectedIsland && !selectedTris;
 
   return (
     <FeltBackground colorA={bgFeltA} colorB={bgFeltB} cyRatio={0.2} testID="level-picker-bg">
-      <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
+      {/* Sfondo pittorico del mare smeraldo */}
+      {isMapView && !customBg ? (
+        <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" />
+      ) : null}
+      {/* Velo morbido in alto per garantire il contrasto dell'header */}
+      {isMapView ? <View style={styles.topVignette} pointerEvents="none" /> : null}
+
+      <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom }]}>
+        {/* Header compatto: lingue a sinistra, titolo al centro, stelle totali a destra */}
         <View style={styles.topRow}>
           <View style={styles.langRow}>
             {LANGS.map((l) => (
@@ -91,11 +266,18 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
               </Pressable>
             ))}
           </View>
+          <View style={styles.starsBadge} accessibilityLabel={`${totalStars}`}>
+            <Text style={styles.starsBadgeIcon}>★</Text>
+            <Text style={styles.starsBadgeText}>{totalStars}</Text>
+          </View>
         </View>
+
         <Text style={styles.title} accessibilityRole="header">
           Majoa Mahjong
         </Text>
+        {isMapView ? <Text style={styles.subtitle}>{t('islandMap')}</Text> : null}
         {top}
+
         {selectedIsland || selectedTris ? (
           <>
             <Pressable
@@ -112,7 +294,6 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
             </Pressable>
             <Text style={styles.sectionTitle} accessibilityRole="header">{selectedName}</Text>
             <Text style={styles.hint}>{t('chooseLevel')}</Text>
-            {toggle}
             <View style={styles.chips}>
               {PROFILES.map((p) => (
                 <Pressable key={p} onPress={() => void updateSetting('defaultProfile', p)} style={[styles.chip, p === profile ? styles.chipOn : null]} accessibilityRole="button" accessibilityState={{ selected: p === profile }} testID={'profile-' + p}>
@@ -164,66 +345,125 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
             />
           </>
         ) : (
-          <>
-            <Text style={styles.sectionTitle} accessibilityRole="header">{t('islandMap')}</Text>
-            {toggle}
-            <FlatList
-              testID="island-map-list"
-              data={mapRows}
-              keyExtractor={(row) => row.island.id}
-              contentContainerStyle={styles.islandList}
-              renderItem={({ item }) => {
-                const stars = islandStars(progress, item.island);
-                const maxStars = item.island.levelIds.length * 3;
-                const name = islandName(item.island.id, t);
-                const label = [t('islandLabel', { n: item.index + 1 }), name, t('islandProgress', { stars, max: maxStars }), item.reason, item.teaser ? t('teaserLocked') : undefined].filter(Boolean).join('. ');
-                return (
-                  <Pressable
-                    onPress={() => item.open && setSelectedIslandId(item.island.id)}
-                    disabled={!item.open}
-                    style={({ pressed }) => [styles.islandCard, item.open ? null : styles.islandCardLocked, pressed ? styles.islandPressed : null]}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    accessibilityState={{ disabled: !item.open }}
-                    testID={'island-' + item.island.id}
-                  >
-                    <View style={styles.islandCardTop}>
-                      <View style={styles.islandMain}>
-                        <Text style={styles.islandNumber}>{t('islandLabel', { n: item.index + 1 })}</Text>
-                        <Text style={styles.islandName}>{name}</Text>
-                        <Text style={styles.islandProgress}>{t('islandProgress', { stars, max: maxStars })}</Text>
+          <FlatList
+            testID="island-map-list"
+            data={mapRows}
+            keyExtractor={(row) => row.island.id}
+            contentContainerStyle={styles.mapContent}
+            showsVerticalScrollIndicator={false}
+            ListHeaderComponent={
+              <View style={styles.headerMist} pointerEvents="none">
+                <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} driftX={14} duration={11800} phase={1} />
+                <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} driftX={12} duration={10400} phase={-1} />
+              </View>
+            }
+            renderItem={({ item, index }) => {
+              const stars = islandStars(progress, item.island);
+              const maxStars = item.island.levelIds.length * 3;
+              const completed = item.open && maxStars > 0 && stars >= maxStars;
+              const name = islandName(item.island.id, t);
+              const onLeft = index % 2 === 0;
+              const isLast = index === mapRows.length - 1;
+              const showTris = isTrisRoomOpen(progress, islands, prova) && trisLevelIds.length > 0;
+              const label = [t('islandLabel', { n: item.index + 1 }), name, t('islandProgress', { stars, max: maxStars }), item.reason, item.teaser ? t('teaserLocked') : undefined]
+                .filter(Boolean)
+                .join('. ');
+
+              return (
+                <View style={styles.mapStep}>
+                  <View style={[styles.mapRow, onLeft ? styles.mapRowLeft : styles.mapRowRight]}>
+                    <Pressable
+                      onPress={() => item.open && setSelectedIslandId(item.island.id)}
+                      disabled={!item.open}
+                      style={({ pressed }) => [styles.islandNode, { width: artSize + 24 }, pressed ? styles.islandPressed : null]}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      accessibilityState={{ disabled: !item.open }}
+                      testID={'island-' + item.island.id}
+                    >
+                      {/* Strato posteriore di nuvole per isole chiuse */}
+                      {!item.open ? <CloudBack artSize={artSize} /> : null}
+
+                      {/* Illustrazione dell'isola scontornata */}
+                      <View style={[styles.artWrap, { width: artSize, height: artSize }]}>
+                        <Image
+                          source={islandArtFor(item.island.id, item.index)}
+                          style={[{ width: artSize, height: artSize }, !item.open ? styles.artLocked : null]}
+                          resizeMode="contain"
+                        />
                       </View>
-                      {item.open ? <Text style={styles.chevron}>›</Text> : <AppIcon name="lock" size={22} color={colors.inkSoft} />}
-                    </View>
-                    {item.reason ? <Text style={styles.islandReason}>{item.reason}</Text> : null}
-                    {item.teaser ? (
-                      <Text style={styles.islandTeaser} testID={'teaser-' + item.island.id}>
-                        {t('teaserLocked')}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                );
-              }}
-              ListFooterComponent={isTrisRoomOpen(progress, islands, prova) && trisLevelIds.length > 0 ? (
-                <Pressable
-                  onPress={() => setSelectedIslandId('tris')}
-                  style={({ pressed }) => [styles.islandCard, styles.trisCard, pressed ? styles.islandPressed : null]}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('trisLabel')}
-                  testID="island-tris"
-                >
-                  <View style={styles.islandCardTop}>
-                    <View style={styles.islandMain}>
-                      <Text style={styles.islandNumber}>{prova ? t('testModeShort') : t('trisRoomNote')}</Text>
-                      <Text style={styles.islandName}>{t('trisLabel')}</Text>
-                      <Text style={styles.islandProgress}>{t('islandProgress', { stars: trisStars, max: trisLevelIds.length * 3 })}</Text>
-                    </View>
-                    <Text style={styles.chevron}>›</Text>
+
+                      {/* Banco di nuvole pittoriche + lucchetto d'oro per le isole chiuse */}
+                      {!item.open ? <CloudVeil artSize={artSize} /> : null}
+                      {!item.open ? (
+                        <View style={[styles.lockOverlay, { height: artSize }]} pointerEvents="none">
+                          <Image source={MAP_ASSETS.lockGold} style={styles.lockImg} resizeMode="contain" />
+                        </View>
+                      ) : null}
+
+                      {/* Medaglione dorato con numero e corona */}
+                      <IslandMedallion number={item.index + 1} />
+
+                      {/* Spunta verde per isola completata */}
+                      {completed ? (
+                        <View style={styles.doneBadge}>
+                          <Text style={styles.doneText}>✓</Text>
+                        </View>
+                      ) : null}
+
+                      {/* Nastro a pergamena con il nome dell'isola */}
+                      <IslandRibbon label={name} locked={!item.open} />
+
+                      {/* Stelle o requisito di sblocco */}
+                      <View style={styles.statPill}>
+                        {item.open ? (
+                          <Text style={styles.statText}>{`${starsText(completed ? 3 : stars > 0 ? 2 : 0)} ${stars} / ${maxStars} ★`}</Text>
+                        ) : (
+                          <Text style={styles.reasonPillText}>{item.reason}</Text>
+                        )}
+                      </View>
+
+                      {item.teaser ? (
+                        <Text style={styles.islandTeaser} testID={'teaser-' + item.island.id}>
+                          {t('teaserLocked')}
+                        </Text>
+                      ) : null}
+                    </Pressable>
                   </View>
-                </Pressable>
-              ) : null}
-            />
-          </>
+                  {!isLast || showTris ? <DottedPath fromLeft={onLeft} toCenter={isLast && showTris} /> : null}
+                </View>
+              );
+            }}
+            ListFooterComponent={
+              <View style={styles.footerWrap}>
+                {isTrisRoomOpen(progress, islands, prova) && trisLevelIds.length > 0 ? (
+                  <Pressable
+                    onPress={() => setSelectedIslandId('tris')}
+                    style={({ pressed }) => [styles.islandNode, { width: artSize + 36 }, pressed ? styles.islandPressed : null]}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('trisLabel')}
+                    testID="island-tris"
+                  >
+                    <View style={[styles.artWrap, { width: artSize + 14, height: artSize + 14 }]}>
+                      <Image
+                        source={islandArtFor('tris', 99)}
+                        style={{ width: artSize + 14, height: artSize + 14 }}
+                        resizeMode="contain"
+                      />
+                    </View>
+                    <IslandRibbon label={t('trisLabel')} tris />
+                    <View style={styles.statPill}>
+                      <Text style={styles.statText}>{`${prova ? t('testModeShort') : t('trisRoomNote')} · ${trisStars} / ${trisLevelIds.length * 3} ★`}</Text>
+                    </View>
+                  </Pressable>
+                ) : (
+                  <View style={styles.bottomClouds} pointerEvents="none">
+                    <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.bottomCloudImg} driftX={18} duration={13200} phase={-1} />
+                  </View>
+                )}
+              </View>
+            }
+          />
         )}
       </View>
     </FeltBackground>
@@ -232,13 +472,19 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, marginBottom: 4, position: 'relative' },
-  langRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
-  langChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.panel, minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' },
-  langChipOn: { backgroundColor: colors.feltA, borderWidth: 1.5, borderColor: colors.accent },
-  langText: { fontSize: 13, color: colors.inkSoft, fontFamily: fontFamilies.bodyBold },
-  langTextOn: { color: colors.ink },
-  title: { fontSize: 30, color: colors.accent, textAlign: 'center', fontFamily: fontFamilies.title, letterSpacing: 0.5 },
+  seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
+  topVignette: { position: 'absolute', top: 0, right: 0, left: 0, height: 185, backgroundColor: 'rgba(11,45,36,0.48)' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 2 },
+  langRow: { flexDirection: 'row', gap: 6 },
+  langChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.34)', minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' },
+  langChipOn: { backgroundColor: colors.accent, borderWidth: 1.5, borderColor: '#ffe9a8' },
+  langText: { fontSize: 12, color: colors.inkSoft, fontFamily: fontFamilies.bodyBold },
+  langTextOn: { color: colors.btnInk },
+  starsBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.42)', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(232,180,58,0.65)' },
+  starsBadgeIcon: { fontSize: 16, color: colors.accent },
+  starsBadgeText: { fontSize: 16, color: colors.ink, fontFamily: fontFamilies.bodyExtraBold },
+  title: { fontSize: 31, color: '#fdf5df', textAlign: 'center', fontFamily: fontFamilies.title, letterSpacing: 0.4, marginTop: -4, textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 },
+  subtitle: { fontSize: 13, color: '#e6f1eb', textAlign: 'center', fontFamily: fontFamilies.bodyBold, marginBottom: 4, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   sectionTitle: { fontSize: 24, color: colors.ink, textAlign: 'center', marginTop: 6, fontFamily: fontFamilies.title },
   hint: { fontSize: 14, color: colors.inkSoft, textAlign: 'center', marginTop: 2, marginBottom: 8, fontFamily: fontFamilies.body },
   backButton: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 16 },
@@ -248,11 +494,9 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.feltA, borderWidth: 1.5, borderColor: colors.accent },
   chipText: { fontSize: 14, color: colors.inkSoft, fontFamily: fontFamilies.bodyBold },
   chipTextOn: { color: colors.ink },
-  prova: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, marginBottom: 4 },
-  provaText: { flex: 1, fontSize: 14, color: colors.ink, fontFamily: fontFamilies.body },
   reason: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 8, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.panelHeavy },
   reasonText: { flex: 1, color: colors.ink, fontSize: 14, textAlign: 'left', fontFamily: fontFamilies.bodyBold },
-  grid: { paddingHorizontal: 12, paddingBottom: 16, gap: 8 },
+  grid: { paddingHorizontal: 12, paddingBottom: 92, gap: 8 },
   gridRow: { gap: 8 },
   level: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#f6edd2' },
   levelTris: { backgroundColor: '#ffe9cb' },
@@ -262,17 +506,94 @@ const styles = StyleSheet.create({
   levelText: { fontSize: 16, color: colors.edge2, fontFamily: fontFamilies.title },
   levelTextLocked: { color: 'rgba(255,255,255,0.8)' },
   stars: { fontSize: 11, color: '#c48900', marginTop: 2, fontFamily: fontFamilies.title },
-  islandList: { paddingHorizontal: 12, paddingBottom: 20, gap: 10 },
-  islandCard: { minHeight: 88, gap: 6, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1.5, borderColor: colors.edge2 },
-  islandCardTop: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  islandCardLocked: { backgroundColor: colors.panelHeavy, borderColor: colors.edge, opacity: 0.95 },
-  trisCard: { marginTop: 8, borderColor: colors.accent },
-  islandPressed: { opacity: 0.78 },
-  islandMain: { flex: 1, gap: 2 },
-  islandNumber: { color: colors.accent, fontSize: 12, fontFamily: fontFamilies.bodyBold },
-  islandName: { color: colors.ink, fontSize: 20, fontFamily: fontFamilies.title },
-  islandProgress: { color: colors.inkSoft, fontSize: 14, fontFamily: fontFamilies.bodyBold },
-  islandReason: { color: colors.ink, fontSize: 13, fontFamily: fontFamilies.body },
-  islandTeaser: { color: colors.accent, fontSize: 13, fontFamily: fontFamilies.bodyBold },
-  chevron: { color: colors.accent, fontSize: 30, fontWeight: '300', paddingLeft: 8 },
+  // Mappa illustrata con asset pittorici
+  mapContent: { paddingTop: 4, paddingBottom: 96, paddingHorizontal: 10 },
+  headerMist: { height: 22, position: 'relative', overflow: 'visible' },
+  mistTopLeft: { position: 'absolute', width: 220, height: 80, left: -70, top: -24, opacity: 0.24 },
+  mistTopRight: { position: 'absolute', width: 150, height: 86, right: -44, top: -18, opacity: 0.22 },
+  mapStep: { width: '100%' },
+  mapRow: { flexDirection: 'row', width: '100%' },
+  mapRowLeft: { justifyContent: 'flex-start', paddingLeft: 2 },
+  mapRowRight: { justifyContent: 'flex-end', paddingRight: 2 },
+  islandNode: { alignItems: 'center', position: 'relative' },
+  islandPressed: { opacity: 0.9, transform: [{ scale: 0.975 }] },
+  artWrap: { alignItems: 'center', justifyContent: 'center' },
+  artLocked: { opacity: 0.78 },
+  cloudLayer: { position: 'absolute', top: 0, right: 0, left: 0 },
+  cloudPos: { position: 'absolute' },
+  cloudImg: { width: '100%', height: '100%' },
+  cloudFlip: { transform: [{ scaleX: -1 }] },
+  lockOverlay: { position: 'absolute', top: 0, right: 0, left: 0, paddingTop: 58, alignItems: 'center', justifyContent: 'center' },
+  lockImg: { width: 46, height: 63 },
+  medallion: { position: 'absolute', top: 4, left: 6, width: 52, height: 58 },
+  medallionImg: { position: 'absolute', top: 0, left: 0, width: 52, height: 58 },
+  // Bbox del disco smeraldo dentro `empty-locket.png` (172×192): y 37..164 -> top 11.2, bottom 8.5 su altezza 58
+  medallionInner: { position: 'absolute', top: 11, bottom: 8, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  medallionNumber: { fontFamily: fontFamilies.title, fontSize: 19, lineHeight: 22, includeFontPadding: false, textAlign: 'center', color: '#f9ebbf', textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  doneBadge: {
+    position: 'absolute',
+    right: 14,
+    bottom: 66,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#239e51',
+    borderWidth: 2,
+    borderColor: '#f6efd9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneText: { color: '#ffffff', fontSize: 17, fontFamily: fontFamilies.bodyExtraBold },
+  ribbonWrap: {
+    marginTop: -28,
+    width: 214,
+    height: 57,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ribbonLockedWrap: { opacity: 0.92 },
+  ribbonImg: { position: 'absolute', width: 214, height: 57 },
+  ribbonTrisImg: { width: 224, height: 60 },
+  ribbonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 15,
+    color: colors.btnInk,
+    paddingHorizontal: 38,
+    paddingBottom: 2,
+    textAlign: 'center',
+  },
+  ribbonTextLocked: { color: '#53452c' },
+  statPill: {
+    marginTop: -4,
+    paddingHorizontal: 13,
+    paddingVertical: 3,
+    borderRadius: 12,
+    backgroundColor: 'rgba(8,28,22,0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(232,180,58,0.28)',
+  },
+  statText: { fontFamily: fontFamilies.bodyBold, fontSize: 12, color: '#f5d27a' },
+  reasonPillText: { fontFamily: fontFamilies.bodyBold, fontSize: 11, color: colors.ink },
+  islandTeaser: { marginTop: 3, color: '#ffd97a', fontSize: 12, fontFamily: fontFamilies.bodyBold, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  pathContainer: { height: 54, width: '100%', position: 'relative', marginTop: 2, marginBottom: 0 },
+  pathGlow: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    marginLeft: -8,
+    marginTop: -8,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,220,120,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pathDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#ffe07a',
+  },
+  footerWrap: { alignItems: 'center', marginTop: 0 },
+  bottomClouds: { height: 64, width: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
+  bottomCloudImg: { width: '120%', height: 110, opacity: 0.55 },
 });

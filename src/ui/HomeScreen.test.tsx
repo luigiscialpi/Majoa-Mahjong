@@ -17,6 +17,20 @@ import { SettingsProvider } from './SettingsProvider';
 import { SIG, sameContent } from '../application/__fixtures__/content';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    useSharedValue: (v: unknown) => ({ value: v }),
+    useAnimatedStyle: (fn: () => unknown) => fn(),
+    useReducedMotion: () => false,
+    withRepeat: (v: unknown) => v,
+    withTiming: (v: unknown) => v,
+    cancelAnimation: () => {},
+    Easing: { sin: (t: number) => t, inOut: (fn: (t: number) => number) => fn },
+  };
+});
 
 /** Partita a metà del livello 1 salvata come livello 20, profilo Difficile, 4:12. */
 function savedGame(over: Partial<SavedGame> = {}): SavedGame {
@@ -130,7 +144,7 @@ describe('senza partita salvata', () => {
   test('i progressi si vedono nel selettore', async () => {
     const progress = recordWin(newProgress(), { signature: SIG, levelId: 1, stars: 3, seconds: 50, gold: 0, profile: 'normal', noTimePressure: false }).progress;
     await mount(storeWith(undefined, serializeProgress(progress)));
-    expect(texts()).toContain('3 / 60 stelle');
+    expect(texts()).toContain('3 / 60 ★');
   });
 });
 

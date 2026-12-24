@@ -20,6 +20,7 @@ describe('impostazioni (dominio)', () => {
       bgPalette: 'level',
       tilePalette: 'level',
       introsDismissed: [],
+      testMode: true,
     });
   });
 
@@ -42,6 +43,7 @@ describe('impostazioni (dominio)', () => {
       bgPalette: 'ocean',
       tilePalette: 'pink',
       introsDismissed: ['tris'],
+      testMode: false,
     };
     expect(validateSettings(custom)).toEqual(custom);
   });
