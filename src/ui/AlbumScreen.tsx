@@ -10,6 +10,7 @@ import { ALBUM_NAME, albumSections } from './albumView';
 import { Cardboard } from './Cardboard';
 import { FeltBackground } from './FeltBackground';
 import { CardFace } from './CardFace';
+import { useTabBarPadding } from './TabScreen';
 import { useTileSvgs } from './svgs';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
@@ -30,6 +31,7 @@ export type AlbumScreenProps = {
 export function AlbumScreen({ progress, islands }: AlbumScreenProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const bottomPad = useTabBarPadding();
   const { width } = useWindowDimensions();
   const svgs = useTileSvgs();
   const palette = levelPalette(1);
@@ -47,7 +49,7 @@ export function AlbumScreen({ progress, islands }: AlbumScreenProps) {
 
   return (
     <FeltBackground testID="album-bg">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 84 }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: bottomPad }]}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">{t('albBtn')}</Text>
           <Text style={styles.total} testID="album-total">{t('albSub', { a: total, b: totalCards })}</Text>

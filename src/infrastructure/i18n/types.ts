@@ -47,6 +47,10 @@ export type Locale = {
   newIn: string;
   sound: string;
   close: string;
+  exitAppTitle: string;
+  exitAppBody: string;
+  exitAppStay: string;
+  exitAppConfirm: string;
   chooseAria: string;
   lvShort: string;
   pauseTitle: string;

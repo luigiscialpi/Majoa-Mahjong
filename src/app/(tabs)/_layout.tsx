@@ -2,13 +2,13 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../../infrastructure/i18n';
 import { AppIcon, type AppIconName } from '../../ui/AppIcon';
+import { TAB_BAR_BASE_HEIGHT } from '../../ui/TabScreen';
 import { colors } from '../../ui/theme/colors';
 import { fontFamilies } from '../../ui/theme/typography';
 
 const TAB_BAR_BG = '#0d2a25';
 const TAB_ACTIVE = '#f6cf63';
 const TAB_INACTIVE = '#8da8a0';
-const TAB_BAR_BASE_HEIGHT = 64;
 
 function tabIcon(name: AppIconName) {
   return ({ focused }: { focused: boolean }) => (
@@ -23,6 +23,7 @@ export default function TabsLayout() {
   const padBottom = Math.max(8, insets.bottom);
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: TAB_ACTIVE,

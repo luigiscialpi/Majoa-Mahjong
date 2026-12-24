@@ -6,6 +6,7 @@ import { PUZZLE_COST, PUZZLE_DIFFICULTIES, PUZZLE_IDS, puzzleKey, type PuzzleDif
 import { getSoundService } from '../infrastructure/audio/soundService';
 import { useTranslation } from '../infrastructure/i18n';
 import { FeltBackground } from './FeltBackground';
+import { useTabBarPadding } from './TabScreen';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
 import { createPuzzleAudio } from './usePuzzleAudio';
@@ -50,6 +51,7 @@ export type GamesScreenProps = {
 export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const bottomPad = useTabBarPadding();
   // Stessa regola di `startPuzzle`: senza la ✨ per iniziare il rompicapo è grigio, e chi lo tocca non parte ma sente `blocked`.
   const canStart = progress.coins >= PUZZLE_COST;
   const audio = useMemo(() => createPuzzleAudio(getSoundService()), []);
@@ -63,7 +65,7 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
 
   return (
     <FeltBackground testID="games-bg">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 84 }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: bottomPad }]}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">{t('tabGames')}</Text>
           <Text style={styles.coins} testID="games-coins">{`✨ ${progress.coins}`}</Text>

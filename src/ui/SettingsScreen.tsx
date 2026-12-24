@@ -10,6 +10,7 @@ import { useTranslation, type Language } from '../infrastructure/i18n';
 import { Button } from './Button';
 import { PROFILE_KEYS } from './format';
 import { FeltBackground } from './FeltBackground';
+import { useTabBarPadding } from './TabScreen';
 import { MascotMedallion, MEDALLION_COLOR } from './MascotMedallion';
 import { useMascotUri } from './mascots';
 import { useSettings } from './SettingsProvider';
@@ -35,6 +36,7 @@ export type SettingsScreenProps = {
  */
 export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
+  const bottomPad = useTabBarPadding();
   const { t, lang, setLang } = useTranslation();
   const { settings, updateSetting, resetSettings } = useSettings();
   const soundService = getSoundService();
@@ -126,7 +128,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           <View style={styles.headerSpacer} />
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
           {/* 1. Mascotte */}
           <View style={styles.group}>
             <Text style={styles.groupTitle}>{t('sgMascot')}</Text>
@@ -501,7 +503,6 @@ const styles = StyleSheet.create({
   headerSpacer: { width: 44 },
   scrollContent: {
     paddingHorizontal: 14,
-    paddingBottom: 96,
     gap: 16,
   },
   group: {

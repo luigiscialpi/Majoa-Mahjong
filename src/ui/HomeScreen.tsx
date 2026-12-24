@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { planStart, type Home, type ResumeInfo } from '../application/saveFlow';
 import type { SaveStore } from '../application/saveStore';
@@ -29,20 +29,23 @@ export type HomeScreenProps = {
   /** Rilegge progressi e partita dall'archivio. */
   onReload: () => Promise<void>;
   islands?: readonly IslandInfo[];
-  /** Apre la schermata delle impostazioni. */
+  /** Vero quando la scheda Mappa è attiva (gestisce Indietro e conferma chiusura app). */
+  isFocused?: boolean;
 };
 
 /**
  * Home: la scheda «Continua» con la partita salvata, il selettore dei livelli con i progressi, la conferma prima di
  * sostituire la partita salvata e gli errori di lettura (`docs/salvataggi.md`, «Scelte per la UI»).
  */
-export function HomeScreen({ home, store, onPlay, onResume, onReload, islands: suppliedIslands }: HomeScreenProps) {
+export function HomeScreen({ home, store, onPlay, onResume, onReload, islands: suppliedIslands, isFocused = true }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
   const { t, lang } = useTranslation();
   const { settings, updateSetting } = useSettings();
   const [pending, setPending] = useState<{ levelId: number; profile: Profile } | null>(null);
   const [intro, setIntro] = useState<{ levelId: number; profile: Profile; id: IntroId } | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [islandOpen, setIslandOpen] = useState(false);
+  const [exitPrompt, setExitPrompt] = useState(false);
   const [busy, setBusy] = useState(false);
   const { resume } = home;
   const plan = planStart(resume);
@@ -51,6 +54,16 @@ export function HomeScreen({ home, store, onPlay, onResume, onReload, islands: s
   // Precarica i 129 SVG in background appena la home è visibile: quando l'utente
   // entra in partita i disegni sono già pronti e il "Caricamento dei disegni" non appare.
   useEffect(() => { void loadTileSvgs(); }, []);
+
+  // Alla radice della Mappa (nessuna isola aperta né modale), Indietro chiede conferma prima di chiudere l'app.
+  useEffect(() => {
+    if (!isFocused || islandOpen || pending || intro || resetting || exitPrompt) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setExitPrompt(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, [isFocused, islandOpen, pending, intro, resetting, exitPrompt]);
 
   // Le operazioni che toccano l'archivio disattivano i pulsanti finché non finiscono.
   const run = async (task: () => Promise<void>) => {
@@ -136,7 +149,7 @@ export function HomeScreen({ home, store, onPlay, onResume, onReload, islands: s
 
   return (
     <View style={styles.root}>
-      <LevelPicker progress={home.progress.value} islands={islands} onPlay={pick} top={top} />
+      <LevelPicker progress={home.progress.value} islands={islands} onPlay={pick} top={top} isFocused={isFocused} onIslandViewChange={setIslandOpen} />
       {pending && plan.kind === 'confirm' ? (
         <ConfirmDialog
           title={t('replaceGameTitle')}
@@ -184,6 +197,25 @@ export function HomeScreen({ home, store, onPlay, onResume, onReload, islands: s
         />
       ) : null}
       {resetDialog}
+      {exitPrompt ? (
+        <ConfirmDialog
+          title={t('exitAppTitle')}
+          body={t('exitAppBody')}
+          onDismiss={() => setExitPrompt(false)}
+          testID="exit-dialog"
+          actions={[
+            { label: t('exitAppStay'), primary: true, onPress: () => setExitPrompt(false), testID: 'btn-exit-stay' },
+            {
+              label: t('exitAppConfirm'),
+              testID: 'btn-exit-confirm',
+              onPress: () => {
+                setExitPrompt(false);
+                BackHandler.exitApp();
+              },
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }

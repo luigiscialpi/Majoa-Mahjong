@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PROFILES, type Profile } from '../domain/profile';
@@ -9,6 +9,7 @@ import { PROFILE_KEYS, displayLevelNumber, islandName, starsText } from './forma
 import { isTrisRoomOpen, islandStatus, levelStatus } from './levelStatus';
 import { opensWithSpecialLevel } from './teaser';
 import { FeltBackground } from './FeltBackground';
+import { useTabBarPadding } from './TabScreen';
 import { MAP_ASSETS, MAP_SEA_COLOR, islandArtFor } from './islandArt';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
@@ -35,6 +36,10 @@ type LevelPickerProps = {
   onPlay: (level: number, profile: Profile) => void;
   /** Sopra la mappa: la scheda «Continua» e gli avvisi della home. */
   top?: ReactNode;
+  /** Vero quando la scheda Mappa è in primo piano (per intercettare Indietro senza disturbare le altre schede). */
+  isFocused?: boolean;
+  /** Notifica il contenitore quando si entra o si esce dalla griglia di un'isola. */
+  onIslandViewChange?: (open: boolean) => void;
 };
 
 /** Curva di Bézier quadratica: distribuisce i punti del sentiero tra il centro/bordo dell'isola sopra e quella sotto. */
@@ -203,13 +208,28 @@ function IslandRibbon({ label, locked, tris }: { label: string; locked?: boolean
 }
 
 /** Mappa illustrata delle isole e griglia livelli dell'isola scelta (`docs/motore-livelli.md`). */
-export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps) {
+export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, onIslandViewChange }: LevelPickerProps) {
   const insets = useSafeAreaInsets();
+  const bottomPad = useTabBarPadding();
   const { width } = useWindowDimensions();
   const [selectedIslandId, setSelectedIslandId] = useState<string | null>(null);
   const [reason, setReason] = useState<{ text: string } | null>(null);
   const { t, lang, setLang } = useTranslation();
   const { settings, updateSetting } = useSettings();
+
+  useEffect(() => {
+    onIslandViewChange?.(selectedIslandId !== null);
+  }, [selectedIslandId, onIslandViewChange]);
+
+  useEffect(() => {
+    if (!isFocused || selectedIslandId === null) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSelectedIslandId(null);
+      setReason(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [isFocused, selectedIslandId]);
   const prova = settings.testMode;
   const profile = settings.defaultProfile;
   const customBg = settings.bgPalette !== 'level';
@@ -313,7 +333,7 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
               numColumns={5}
               initialNumToRender={selectedLevelIds.length}
               extraData={`${prova}|${progress.coins}|${JSON.stringify(progress.levels)}`}
-              contentContainerStyle={styles.grid}
+              contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
               columnWrapperStyle={styles.gridRow}
               renderItem={({ item }) => {
                 const status = levelStatus(progress, islands, item.id, prova, t);
@@ -347,7 +367,7 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
             testID="island-map-list"
             data={mapRows}
             keyExtractor={(row) => row.island.id}
-            contentContainerStyle={styles.mapContent}
+            contentContainerStyle={[styles.mapContent, { paddingBottom: bottomPad }]}
             showsVerticalScrollIndicator={false}
             removeClippedSubviews={false}
             ListHeaderComponent={
@@ -494,7 +514,7 @@ const styles = StyleSheet.create({
   chipTextOn: { color: colors.ink },
   reason: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 8, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.panelHeavy },
   reasonText: { flex: 1, color: colors.ink, fontSize: 14, textAlign: 'left', fontFamily: fontFamilies.bodyBold },
-  grid: { paddingHorizontal: 12, paddingBottom: 92, gap: 8 },
+  grid: { paddingHorizontal: 12, gap: 8 },
   gridRow: { gap: 8 },
   level: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#f6edd2' },
   levelTris: { backgroundColor: '#ffe9cb' },
@@ -505,7 +525,7 @@ const styles = StyleSheet.create({
   levelTextLocked: { color: 'rgba(255,255,255,0.8)' },
   stars: { fontSize: 11, color: '#c48900', marginTop: 2, fontFamily: fontFamilies.title },
   // Mappa illustrata con asset pittorici
-  mapContent: { paddingTop: 4, paddingBottom: 96, paddingHorizontal: 10 },
+  mapContent: { paddingTop: 4, paddingHorizontal: 10 },
   headerMist: { height: 22, position: 'relative', overflow: 'visible' },
   mistTopLeft: { position: 'absolute', width: 250, height: 91, left: -74, top: 0, opacity: 0.56 },
   mistTopRight: { position: 'absolute', width: 175, height: 101, right: -46, top: 0, opacity: 0.5 },

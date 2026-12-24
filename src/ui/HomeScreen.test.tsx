@@ -1,3 +1,4 @@
+import { BackHandler } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { playRandomSession } from '../application/__fixtures__/play';
 import { loadHome } from '../application/saveFlow';
@@ -498,5 +499,68 @@ describe('spiegazione dei Tris prima del livello', () => {
     await press('level-21');
     expect(texts()).toContain(locale('en').intro[91]!.t);
     expect(texts()).toContain("Don't show this explanation again");
+  });
+});
+
+describe('tasto Indietro e conferma chiusura app', () => {
+  function captureBack() {
+    const handlers: Array<() => boolean | null | undefined> = [];
+    const addSpy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((event, handler) => {
+      const fn = () => (handler as () => boolean | null | undefined)();
+      if (event === 'hardwareBackPress') handlers.push(fn);
+      return {
+        remove: () => {
+          const idx = handlers.indexOf(fn);
+          if (idx >= 0) handlers.splice(idx, 1);
+        },
+      };
+    });
+    const exitSpy = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => {});
+    const triggerBack = async () => {
+      let handled = false;
+      await act(async () => {
+        for (let i = handlers.length - 1; i >= 0; i--) {
+          if (handlers[i]()) {
+            handled = true;
+            break;
+          }
+        }
+      });
+      return handled;
+    };
+    return { addSpy, exitSpy, triggerBack, cleanup: () => { addSpy.mockRestore(); exitSpy.mockRestore(); } };
+  }
+
+  test('da un’isola aperta Indietro torna alla mappa senza aprire la conferma di uscita', async () => {
+    const back = captureBack();
+    try {
+      await mount(storeWith());
+      await fireEvent.press(screen.getByTestId('island-prologue'));
+      expect(has('island-level-grid')).toBe(true);
+      expect(await back.triggerBack()).toBe(true);
+      expect(has('island-level-grid')).toBe(false);
+      expect(has('island-map-list')).toBe(true);
+      expect(has('exit-dialog')).toBe(false);
+    } finally {
+      back.cleanup();
+    }
+  });
+
+  test('alla radice della mappa Indietro chiede conferma: Resta chiude, Esci chiama exitApp', async () => {
+    const back = captureBack();
+    try {
+      await mount(storeWith());
+      expect(await back.triggerBack()).toBe(true);
+      expect(has('exit-dialog')).toBe(true);
+      await fireEvent.press(screen.getByTestId('btn-exit-stay'));
+      expect(has('exit-dialog')).toBe(false);
+      expect(back.exitSpy).not.toHaveBeenCalled();
+
+      expect(await back.triggerBack()).toBe(true);
+      await fireEvent.press(screen.getByTestId('btn-exit-confirm'));
+      expect(back.exitSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      back.cleanup();
+    }
   });
 });
