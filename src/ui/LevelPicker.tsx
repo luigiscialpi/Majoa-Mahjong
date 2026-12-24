@@ -245,8 +245,6 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
       {isMapView && !customBg ? (
         <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" />
       ) : null}
-      {/* Velo morbido in alto per garantire il contrasto dell'header */}
-      {isMapView ? <View style={styles.topVignette} pointerEvents="none" /> : null}
 
       <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom }]}>
         {/* Header compatto: lingue a sinistra, titolo al centro, stelle totali a destra */}
@@ -351,10 +349,11 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
             keyExtractor={(row) => row.island.id}
             contentContainerStyle={styles.mapContent}
             showsVerticalScrollIndicator={false}
+            removeClippedSubviews={false}
             ListHeaderComponent={
               <View style={styles.headerMist} pointerEvents="none">
-                <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} driftX={14} duration={11800} phase={1} />
-                <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} driftX={12} duration={10400} phase={-1} />
+                <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} driftX={24} driftY={4} duration={6800} phase={1} />
+                <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} driftX={20} driftY={5} duration={6200} phase={-1} />
               </View>
             }
             renderItem={({ item, index }) => {
@@ -473,7 +472,6 @@ export function LevelPicker({ progress, islands, onPlay, top }: LevelPickerProps
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
-  topVignette: { position: 'absolute', top: 0, right: 0, left: 0, height: 185, backgroundColor: 'rgba(11,45,36,0.48)' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 2 },
   langRow: { flexDirection: 'row', gap: 6 },
   langChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.34)', minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' },
@@ -509,8 +507,8 @@ const styles = StyleSheet.create({
   // Mappa illustrata con asset pittorici
   mapContent: { paddingTop: 4, paddingBottom: 96, paddingHorizontal: 10 },
   headerMist: { height: 22, position: 'relative', overflow: 'visible' },
-  mistTopLeft: { position: 'absolute', width: 220, height: 80, left: -70, top: -24, opacity: 0.24 },
-  mistTopRight: { position: 'absolute', width: 150, height: 86, right: -44, top: -18, opacity: 0.22 },
+  mistTopLeft: { position: 'absolute', width: 250, height: 91, left: -74, top: 0, opacity: 0.56 },
+  mistTopRight: { position: 'absolute', width: 175, height: 101, right: -46, top: 0, opacity: 0.5 },
   mapStep: { width: '100%' },
   mapRow: { flexDirection: 'row', width: '100%' },
   mapRowLeft: { justifyContent: 'flex-start', paddingLeft: 2 },
