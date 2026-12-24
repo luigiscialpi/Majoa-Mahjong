@@ -16,7 +16,7 @@ Pacchetto: `it.luigiscialpi.majoa`. Serve un dispositivo o un emulatore Android 
 ## Prove da fare
 
 ### P1. Barra di navigazione in basso (patch 0194)
-Completa: provata il 24 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, commit `a346580`, build debug con navigazione a tre pulsanti); tutti e 4 i passi OK (ordine «Mappa», «Giochi», «Album», «Impostazioni»; Impostazioni senza pulsante Indietro; nessuno spazio vuoto extra sopra la barra né sovrapposizione con `navigationBarBackground`; partita a livello 1 a tutto schermo senza barra e ritorno con la barra). Restano da provare (facoltativo - non bloccante): navigazione a gesti ed emulatore di tablet.
+Completa: provata il 24 dic 2026 su Samsung Galaxy A36 (`SM_A366B`, Android 17, build debug con navigazione a tre pulsanti); tutti e 4 i passi OK (ordine «Mappa», «Giochi», «Album», «Impostazioni» con icone Skia e angoli superiori arrotondati; Impostazioni senza pulsante Indietro; nessun pixel di sfondo ai lati o in basso con `start: -1, end: -1, bottom: -1`; barra di sistema Android trasparente su fondo `#0C3631` con tasti bianchi via `plugins/withDarkNavBar.js`; partita a livello 1 a tutto schermo senza barra e ritorno con la barra). Restano da provare (facoltativo - non bloccante): navigazione a gesti ed emulatore di tablet.
 1. Aprire l'app: la mappa mostra la barra con «Mappa», «Giochi», «Album» e «Impostazioni», in questo ordine.
 2. Toccare «Impostazioni»: si apre senza pulsante Indietro; toccare «Mappa»: si torna.
 3. Guardare lo spazio tra l'ultimo contenuto e la barra, sia nella mappa sia nelle impostazioni: nessuno spazio vuoto in più (la barra prende il margine inferiore, `TabScreen` lo toglie alle schermate).
