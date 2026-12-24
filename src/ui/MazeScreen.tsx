@@ -9,7 +9,7 @@ import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
 import { Cardboard } from './Cardboard';
 import { FlatButton } from './FlatButton';
-import { ARROW, GOAL_SIZE, HINT_RING_OFFSET, HINT_WIDTH, MAZE_COLORS, PANEL_RADIUS, PANEL_SHADOW, WALL, WALL_COLOR, mazeCellSize, mazePanelSize, playerSize } from './mazeGeometry';
+import { ARROW, GOAL_SIZE, HINT_INSET, HINT_WIDTH, MAZE_COLORS, PANEL_RADIUS, PANEL_SHADOW, WALL, WALL_COLOR, mazeCellSize, mazePanelSize, playerSize } from './mazeGeometry';
 import { MiniTile } from './miniTiles';
 import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
@@ -35,7 +35,7 @@ export type MazeScreenProps = {
   seed?: number;
 };
 
-const wallColor = (wall: boolean) => (wall ? WALL_COLOR : 'transparent');
+const WALL_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 /** Labirinto: la partita con le regole di `mazePuzzle.ts` dentro la cornice comune dei rompicapi (`PuzzleFrame`). */
 export function MazeScreen({ difficulty, store, progress, onProgress, onExit, seed }: MazeScreenProps) {
@@ -107,10 +107,6 @@ export function MazeScreen({ difficulty, store, progress, onProgress, onExit, se
                           width: cell,
                           height: cell,
                           backgroundColor: here ? MAZE_COLORS.here : k === goal ? MAZE_COLORS.goal : MAZE_COLORS.cell,
-                          borderTopColor: wallColor(walls.top),
-                          borderRightColor: wallColor(walls.right),
-                          borderBottomColor: wallColor(walls.bottom),
-                          borderLeftColor: wallColor(walls.left),
                         },
                       ]}
                       accessibilityRole="button"
@@ -118,6 +114,7 @@ export function MazeScreen({ difficulty, store, progress, onProgress, onExit, se
                       accessibilityState={{ selected: here }}
                       testID={`maze-cell-${k}`}
                     >
+                      {WALL_SIDES.map((side) => (walls[side] ? <View key={side} pointerEvents="none" style={[styles.wall, wallStyles[side]]} testID={`maze-wall-${k}-${side}`} /> : null))}
                       {here ? <MiniTile slot={game.design} svgs={svgs ?? []} palette={palette} width={playerSize(cell)} height={playerSize(cell)} flat /> : k === goal ? <Text style={styles.goal}>⭐</Text> : null}
                       {hintOn && hinted.includes(k) ? <View pointerEvents="none" style={styles.hint} testID={`maze-hint-${k}`} /> : null}
                     </Pressable>
@@ -141,9 +138,17 @@ const styles = StyleSheet.create({
   content: { alignItems: 'center', gap: 16, paddingBottom: 16 },
   grid: { padding: 6 },
   row: { flexDirection: 'row' },
-  // Ogni casella disegna i suoi quattro muri come bordo (due caselle accanto con un muro in mezzo ne mostrano due, come nell'originale)
-  cell: { borderTopWidth: WALL, borderRightWidth: WALL, borderBottomWidth: WALL, borderLeftWidth: WALL, alignItems: 'center', justifyContent: 'center' },
+  // Ogni casella disegna i muri presenti come barre piene (evita i tagli obliqui dei bordi RN quando un lato è trasparente)
+  cell: { alignItems: 'center', justifyContent: 'center' },
+  wall: { position: 'absolute', backgroundColor: WALL_COLOR },
   goal: { fontSize: GOAL_SIZE },
-  hint: { position: 'absolute', top: HINT_RING_OFFSET, left: HINT_RING_OFFSET, right: HINT_RING_OFFSET, bottom: HINT_RING_OFFSET, borderWidth: HINT_WIDTH, borderColor: MAZE_COLORS.hint },
+  hint: { position: 'absolute', top: HINT_INSET, left: HINT_INSET, right: HINT_INSET, bottom: HINT_INSET, borderWidth: HINT_WIDTH, borderColor: MAZE_COLORS.hint },
   arrows: { flexDirection: 'row', gap: ARROW.gap, justifyContent: 'center', paddingBottom: ARROW.shadow },
+});
+
+const wallStyles = StyleSheet.create({
+  top: { top: 0, left: 0, right: 0, height: WALL },
+  right: { top: 0, bottom: 0, right: 0, width: WALL },
+  bottom: { bottom: 0, left: 0, right: 0, height: WALL },
+  left: { top: 0, bottom: 0, left: 0, width: WALL },
 });

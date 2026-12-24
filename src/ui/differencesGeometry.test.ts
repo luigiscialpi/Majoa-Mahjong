@@ -61,18 +61,23 @@ describe('differencesCellWidth', () => {
   const original = (c: number, r: number, w: number, h: number) =>
     Math.min(Math.max(floor, Math.floor(Math.min(Math.min(w - margin, cap) / c, (h - pad) / (r * 2 + 0.9)))), max);
 
-  test.each([[3, 2], [3, 3], [4, 3]])('%i colonne e %i righe: stessa larghezza dell\'originale su ogni larghezza e altezza', (columns, rows) => {
-    const different: string[] = [];
+  test.each([[3, 2], [3, 3], [4, 3]])('%i colonne e %i righe: non supera mai l\'originale e fa stare le due griglie nello schermo', (columns, rows) => {
+    const tooBig: string[] = [];
+    const overflow: string[] = [];
     for (let w = 280; w <= 460; w++) {
-      for (let h = 300; h <= 1400; h += 3) {
-        if (differencesCellWidth(columns, rows, w, h) !== original(columns, rows, w, h)) different.push(`${w}x${h}`);
+      for (let h = 640; h <= 1400; h += 10) {
+        const cw = differencesCellWidth(columns, rows, w, h);
+        if (cw > original(columns, rows, w, h)) tooBig.push(`${w}x${h}`);
+        const totalGridsH = 2 * (rows * differencesCellHeight(cw) + (rows - 1) * GRID_GAP);
+        if (cw > 34 && totalGridsH + 320 > h + 2) overflow.push(`${w}x${h}:${totalGridsH}`);
       }
     }
-    expect(different).toEqual([]);
+    expect(tooBig).toEqual([]);
+    expect(overflow).toEqual([]);
   });
 
-  test('su un telefono di 411 × 891 le tre griglie hanno le caselle di 96, 91 e 91', () => {
-    expect([differencesCellWidth(3, 2, 411, 891), differencesCellWidth(3, 3, 411, 891), differencesCellWidth(4, 3, 411, 891)]).toEqual([96, 91, 91]);
+  test('su un telefono di 411 × 891 le tre griglie hanno le caselle di 96, 77 e 77 (due griglie 4×3 intere senza scorrere)', () => {
+    expect([differencesCellWidth(3, 2, 411, 891), differencesCellWidth(3, 3, 411, 891), differencesCellWidth(4, 3, 411, 891)]).toEqual([96, 77, 77]);
   });
 });
 

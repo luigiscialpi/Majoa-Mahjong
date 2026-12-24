@@ -12,9 +12,17 @@ export const BADGE = { right: 2, top: 0, size: 22 } as const;
 /** La frase sopra la prima griglia e la freccia ▼ tra le due (`.difnote`, 12,5 con righe di 1,35), con i colori della riga di `buildDiff`. */
 export const NOTE = { ...DIF_NOTE, separator: '#ffe9a8', separatorGlyph: '▼' } as const;
 
-/** La larghezza di una casella: `Math.min(sizeFor(c, r * 2 + .9, 260), 96)`, perché nello schermo stanno due griglie una sopra l'altra. */
+/** Altezza verticale riservata fuori dalle due griglie (inset di sistema, testata, riga info, didascalia, freccia ▼, intervalli). */
+export const VERTICAL_CHROME = 320;
+/** Minimo lato di una casella (come `sizeFor`). */
+const MIN_CELL_WIDTH = 34;
+
+/** La larghezza di una casella: la formula dell'originale più un tetto reale sull'altezza che tiene conto di `CELL.ratio` (1,18) e degli intervalli `GRID_GAP`. */
 export function differencesCellWidth(columns: number, rows: number, windowWidth: number, windowHeight: number): number {
-  return Math.min(sizeFor(columns, rows * 2 + 0.9, 260, windowWidth, windowHeight), CELL.maxWidth);
+  const byOriginal = sizeFor(columns, rows * 2 + 0.9, 260, windowWidth, windowHeight);
+  const maxCellHeight = (windowHeight - VERTICAL_CHROME - 2 * (rows - 1) * GRID_GAP) / (2 * rows);
+  const byHeight = Math.max(MIN_CELL_WIDTH, Math.floor(maxCellHeight / CELL.ratio));
+  return Math.min(byOriginal, byHeight, CELL.maxWidth);
 }
 
 /** L'altezza di una casella: `Math.round(cw * 1.18)`. */

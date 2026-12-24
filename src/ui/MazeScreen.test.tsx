@@ -121,21 +121,19 @@ describe('aspetto', () => {
     expect(screen.getByText('⭐')).toBeTruthy();
   });
 
-  test('i muri sono i bordi di 3 `#6b4a2a` dove c\'è un muro e trasparenti dove si passa', async () => {
+  test('i muri sono barre piene di 3 `#6b4a2a` solo sui lati chiusi (evita tagli diagonali dei bordi RN)', async () => {
     await setup(3);
     for (let k = 0; k < 25; k++) {
       const w = easy.walls[k];
-      const c = (wall: boolean) => (wall ? WALL_COLOR : 'transparent');
-      expect(styleOf(cell(k))).toMatchObject({
-        borderTopWidth: 3,
-        borderRightWidth: 3,
-        borderBottomWidth: 3,
-        borderLeftWidth: 3,
-        borderTopColor: c(w.top),
-        borderRightColor: c(w.right),
-        borderBottomColor: c(w.bottom),
-        borderLeftColor: c(w.left),
-      });
+      for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+        const wall = screen.queryByTestId(`maze-wall-${k}-${side}`);
+        if (w[side]) {
+          expect(wall).toBeTruthy();
+          expect(StyleSheet.flatten(wall!.props.style)).toMatchObject({ backgroundColor: WALL_COLOR });
+        } else {
+          expect(wall).toBeNull();
+        }
+      }
     }
   });
 
