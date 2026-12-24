@@ -43,9 +43,14 @@ export function refundPuzzle(progress: Progress): Progress {
   return { ...progress, coins: progress.coins + PUZZLE_COST };
 }
 
+/** `starsBy(err, a, b)` dell'originale: fino ad `a` errori 3 stelle, fino a `b` 2, oltre 1. */
+export function starsBy(errors: number, three: number, two: number): Stars {
+  return errors <= three ? 3 : errors <= two ? 2 : 1;
+}
+
 /** Stelle dei rompicapi che contano gli errori (Sudoku, Pezzo mancante): nessun errore 3, fino a 2 errori 2, altrimenti 1. */
 export function starsByErrors(errors: number): Stars {
-  return errors === 0 ? 3 : errors <= 2 ? 2 : 1;
+  return starsBy(errors, 0, 2);
 }
 
 /** Le stelle che contano: con un aiuto usato non si superano le 2. */

@@ -1,5 +1,5 @@
 import { HUE_ROTATE_DEGREES, HUE_SATURATE } from '../domain/differencesPuzzle';
-import { sizeFor } from './puzzleLayout';
+import { DIF_NOTE, sizeFor } from './puzzleLayout';
 
 /** Le misure e i colori di Trova le differenze, come nell'originale: `.dgrid`, `.dcell`, `.bdg`, `.difnote` e le righe di `buildDiff`. */
 export const GRID_GAP = 6;
@@ -10,7 +10,7 @@ export const RING = { width: 4, ok: '#1fbf5a', bad: '#ff5252' } as const;
 /** L'oggetto in più (`.bdg`): a 2 dal bordo destro e a 0 da quello alto, di 22. */
 export const BADGE = { right: 2, top: 0, size: 22 } as const;
 /** La frase sopra la prima griglia e la freccia ▼ tra le due (`.difnote`, 12,5 con righe di 1,35), con i colori della riga di `buildDiff`. */
-export const NOTE = { size: 12.5, lineHeight: 1.35, caption: '#d6e6ff', separator: '#ffe9a8', separatorGlyph: '▼' } as const;
+export const NOTE = { ...DIF_NOTE, separator: '#ffe9a8', separatorGlyph: '▼' } as const;
 
 /** La larghezza di una casella: `Math.min(sizeFor(c, r * 2 + .9, 260), 96)`, perché nello schermo stanno due griglie una sopra l'altra. */
 export function differencesCellWidth(columns: number, rows: number, windowWidth: number, windowHeight: number): number {

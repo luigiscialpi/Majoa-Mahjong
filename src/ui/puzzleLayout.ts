@@ -12,5 +12,8 @@ export function sizeFor(columns: number, rows: number, pad: number, windowWidth:
 /** `#puzBody`: l'intervallo di 12 tra le parti di un rompicapo (la frase, le griglie, i pulsanti). */
 export const BODY_GAP = 12;
 
+/** `.difnote`: le frasi di istruzioni dentro un rompicapo (12,5 con righe di 1,35), azzurre sul feltro. */
+export const DIF_NOTE = { size: 12.5, lineHeight: 1.35, caption: '#d6e6ff' } as const;
+
 /** `.hintA`: un anello di 4 dp giallo, a 2 dp dal bordo esterno della casella (`outline-offset: -2px`). */
 export const HINT_RING = { color: '#ffe27a', width: 4, inset: 2 } as const;
