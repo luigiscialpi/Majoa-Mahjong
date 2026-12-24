@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { CARDBOARD } from './cardboard';
+import { CARDBOARD } from './cardboardStyle';
 import { useCardboardUri } from './cardboardImage';
 
 export type CardboardProps = {

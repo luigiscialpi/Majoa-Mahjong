@@ -21,7 +21,7 @@ import type { PuzzleDifficulty } from '../domain/puzzles';
 import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
-import { CARDBOARD } from './cardboard';
+import { CARDBOARD } from './cardboardStyle';
 import { useCardboardUri } from './cardboardImage';
 import { FlatButton } from './FlatButton';
 import { BALL, BALL_WIDTH, HINT_RING_OUTSET, JAR, JARS_ROW, JAR_COLORS, UNDO_BUTTON } from './jarsGeometry';

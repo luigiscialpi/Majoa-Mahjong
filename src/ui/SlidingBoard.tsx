@@ -1,5 +1,5 @@
 import { Canvas, Group, ImageSVG, LinearGradient, RoundedRect, rect as clipRect, rrect, vec, type SkSVG } from '@shopify/react-native-skia';
-import { CARDBOARD, gradientPoints } from './cardboard';
+import { CARDBOARD, gradientPoints } from './cardboardStyle';
 import { BLANK_COLOR, CARD_RADIUS, CARD_SHADOW, MODEL_RADIUS, SLIDING_GAP, canvasSize, pieceLayout, slidingCards } from './slidingGeometry';
 
 export type SlidingBoardProps = {

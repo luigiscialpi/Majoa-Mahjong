@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
-import { CARDBOARD } from './cardboard';
+import { CARDBOARD } from './cardboardStyle';
 import { Cardboard } from './Cardboard';
 import { useCardboardUri } from './cardboardImage';
 

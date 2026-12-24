@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
-import { CARDBOARD, gradientPoints } from './cardboard';
+import { CARDBOARD, gradientPoints } from './cardboardStyle';
 import { SlidingBoard } from './SlidingBoard';
 import { BLANK_COLOR, CARD_RADIUS, CARD_SHADOW, MODEL_RADIUS, pieceLayout } from './slidingGeometry';
 

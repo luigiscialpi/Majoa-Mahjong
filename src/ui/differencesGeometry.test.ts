@@ -1,5 +1,5 @@
 import { HUE_ROTATE_DEGREES, HUE_SATURATE } from '../domain/differencesPuzzle';
-import { CARDBOARD } from './cardboard';
+import { CARDBOARD } from './cardboardStyle';
 import { BODY_GAP } from './puzzleLayout';
 import { BADGE, CELL, GRID_GAP, HUE_MATRIX, NOTE, RING, differencesCellHeight, differencesCellWidth, differencesInner, hueSaturateMatrix } from './differencesGeometry';
 

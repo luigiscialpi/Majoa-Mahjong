@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PixelRatio } from 'react-native';
 import { Group, ImageFormat, LinearGradient, RoundedRect, drawAsImage, vec } from '@shopify/react-native-skia';
-import { gradientPoints } from './cardboard';
+import { gradientPoints } from './cardboardStyle';
 
 export type CardboardSpec = {
   width: number;

@@ -1,4 +1,4 @@
-import { CARDBOARD, gradientPoints } from './cardboard';
+import { CARDBOARD, gradientPoints } from './cardboardStyle';
 
 // I valori di `.qbig` e `.opt`, letti dall'HTML dell'originale
 const fs: { readFileSync(path: string, encoding: string): string } = jest.requireActual('fs');

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { PixelRatio, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import type * as SkiaModule from '@shopify/react-native-skia';
-import { gradientPoints } from './cardboard';
+import { gradientPoints } from './cardboardStyle';
 import type { CardboardSpec } from './cardboardImage';
 
 type Skia = typeof SkiaModule;
