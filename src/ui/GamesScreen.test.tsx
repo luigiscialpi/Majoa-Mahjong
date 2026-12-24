@@ -43,22 +43,20 @@ describe('elenco dei rompicapi', () => {
     await setup(undefined, 'en');
     expect(screen.getByText('Games')).toBeTruthy();
     expect(screen.getByText('Spot the differences')).toBeTruthy();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
   });
 
   test('in francese titolo e scritta «in arrivo»', async () => {
     await setup(undefined, 'fr');
     expect(screen.getByText('Jeux')).toBeTruthy();
-    expect(screen.getAllByText('Bientôt')).toHaveLength(2);
+    expect(screen.getAllByText('Bientôt')).toHaveLength(1);
   });
 
-  test('si possono giocare Memory, Pezzo mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli e Collega le coppie: gli altri due sono «In arrivo» e non hanno pulsanti', async () => {
+  test('si possono giocare Memory, Pezzo mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie e Cerca parole: Unisci i puntini è «In arrivo» e non ha pulsanti', async () => {
     await setup();
-    expect(screen.getAllByText('In arrivo')).toHaveLength(2);
-    expect(screen.getAllByRole('button')).toHaveLength(24);
-    for (const id of ['wordSearch', 'dots']) {
-      expect(within(screen.getByTestId(`games-row-${id}`)).getByText('In arrivo')).toBeTruthy();
-    }
+    expect(screen.getAllByText('In arrivo')).toHaveLength(1);
+    expect(screen.getAllByRole('button')).toHaveLength(27);
+    expect(within(screen.getByTestId('games-row-dots')).getByText('In arrivo')).toBeTruthy();
   });
 
   test('mostra le ✨ che ci sono', async () => {
@@ -186,7 +184,7 @@ describe('senza ✨ il tocco suona «blocked»', () => {
 
   test('le righe «In arrivo» non hanno niente da toccare e non suonano', async () => {
     await setup({ ...newProgress(), coins: 0 });
-    expect(within(screen.getByTestId('games-row-wordSearch')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(screen.getByTestId('games-row-dots')).queryAllByRole('button')).toHaveLength(0);
     expect(sound.played).toEqual([]);
   });
 });

@@ -11,6 +11,7 @@ import { MissingScreen } from '../ui/MissingScreen';
 import { useSaves } from '../ui/SaveProvider';
 import { SlidingScreen } from '../ui/SlidingScreen';
 import { SudokuScreen } from '../ui/SudokuScreen';
+import { WordSearchScreen } from '../ui/WordSearchScreen';
 
 /** Le schermate dei rompicapi giocabili, per `id`. */
 const screens = new Map<string, typeof MemoryScreen>([
@@ -22,11 +23,12 @@ const screens = new Map<string, typeof MemoryScreen>([
   ['differences', DifferencesScreen],
   ['jars', JarsScreen],
   ['links', LinksScreen],
+  ['wordSearch', WordSearchScreen],
 ]);
 
 /**
- * Rotta di un rompicapo: `/puzzle?id=<memory|missingPiece|sudoku|sliding|maze|differences|jars|links>&difficulty=<easy|medium|hard>`. Per ora ci sono Memory, Pezzo
- * mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli e Collega le coppie; gli altri rompicapi si aggiungono con le loro patch.
+ * Rotta di un rompicapo: `/puzzle?id=<memory|missingPiece|sudoku|sliding|maze|differences|jars|links|wordSearch>&difficulty=<easy|medium|hard>`. Per ora ci sono Memory, Pezzo
+ * mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie e Cerca parole; Unisci i puntini si aggiunge con la sua patch.
  */
 export default function Puzzle() {
   const params = useLocalSearchParams<{ id?: string; difficulty?: string }>();
