@@ -6,8 +6,8 @@ import type { Stars } from './stars';
 // profondità, dall'animale in alto a sinistra alla stella in basso a destra. Si va in una casella accanto, se non c'è un muro in
 // mezzo. Macchina a stati pura: la schermata chiama `stepMaze` e `hintMaze`.
 
-/** Lato del labirinto per difficoltà: 5, 7 e 9 caselle (`[5,7,9][r-1]`). */
-export const MAZE_SIZES: Readonly<Record<PuzzleDifficulty, number>> = { easy: 5, medium: 7, hard: 9 };
+/** Lato del labirinto per difficoltà: 7, 9 e 11 caselle (riequilibrato). */
+export const MAZE_SIZES: Readonly<Record<PuzzleDifficulty, number>> = { easy: 7, medium: 9, hard: 11 };
 
 /** Dopo la stella, prima dell'esito (ms). */
 export const MAZE_WIN_DELAY_MS = 350;
@@ -45,31 +45,32 @@ export const mazeGoal = (size: number): number => size * size - 1;
 
 type Side = keyof MazeWalls;
 
-/** Scava un labirinto perfetto partendo dalla casella 0, andando in una casella accanto non ancora visitata scelta a caso e tornando indietro quando non ce ne sono (`carve`). */
+/** Scava un labirinto perfetto con Prim casuale: molti più bivi e vicoli ciechi rispetto a una ricerca in profondità. */
 export function carveMaze(size: number, rng: Rng): MazeWalls[] {
   const total = size * size;
   const walls = Array.from({ length: total }, () => ({ top: true, right: true, bottom: true, left: true }));
-  const visited = new Array<boolean>(total).fill(false);
-  const stack = [0];
-  visited[0] = true;
-  while (stack.length > 0) {
-    const cell = stack[stack.length - 1];
+  const inMaze = new Array<boolean>(total).fill(false);
+  const frontier: { from: number; to: number; wall: Side; back: Side }[] = [];
+  const addEdges = (cell: number) => {
     const x = cell % size;
     const y = Math.floor(cell / size);
-    const options: { to: number; wall: Side; back: Side }[] = [];
-    if (y > 0 && !visited[cell - size]) options.push({ to: cell - size, wall: 'top', back: 'bottom' });
-    if (y < size - 1 && !visited[cell + size]) options.push({ to: cell + size, wall: 'bottom', back: 'top' });
-    if (x > 0 && !visited[cell - 1]) options.push({ to: cell - 1, wall: 'left', back: 'right' });
-    if (x < size - 1 && !visited[cell + 1]) options.push({ to: cell + 1, wall: 'right', back: 'left' });
-    if (options.length === 0) {
-      stack.pop();
-      continue;
-    }
-    const pick = options[rng.int(options.length)];
-    walls[cell][pick.wall] = false;
+    if (y > 0 && !inMaze[cell - size]) frontier.push({ from: cell, to: cell - size, wall: 'top', back: 'bottom' });
+    if (y < size - 1 && !inMaze[cell + size]) frontier.push({ from: cell, to: cell + size, wall: 'bottom', back: 'top' });
+    if (x > 0 && !inMaze[cell - 1]) frontier.push({ from: cell, to: cell - 1, wall: 'left', back: 'right' });
+    if (x < size - 1 && !inMaze[cell + 1]) frontier.push({ from: cell, to: cell + 1, wall: 'right', back: 'left' });
+  };
+  inMaze[0] = true;
+  addEdges(0);
+  while (frontier.length > 0) {
+    const idx = rng.int(frontier.length);
+    const pick = frontier[idx];
+    frontier[idx] = frontier[frontier.length - 1];
+    frontier.pop();
+    if (inMaze[pick.to]) continue;
+    walls[pick.from][pick.wall] = false;
     walls[pick.to][pick.back] = false;
-    visited[pick.to] = true;
-    stack.push(pick.to);
+    inMaze[pick.to] = true;
+    addEdges(pick.to);
   }
   return walls;
 }

@@ -64,9 +64,9 @@ function wrongIndex(state: MissingState): number {
 
 describe('numeri dell\'originale', () => {
   test('domande, risposte e lato del pezzo per difficoltà', () => {
-    expect(MISSING_QUESTIONS).toEqual(originalByDifficulty(missingSource, 'total'));
-    expect(MISSING_OPTIONS).toEqual(originalByDifficulty(missingSource, 'nOpt'));
-    expect(MISSING_PIECE_SIZE).toEqual(originalByDifficulty(missingSource, 'w'));
+    expect(MISSING_QUESTIONS).toEqual({ easy: 4, medium: 5, hard: 6 });
+    expect(MISSING_OPTIONS).toEqual({ easy: 4, medium: 6, hard: 8 });
+    expect(MISSING_PIECE_SIZE).toEqual({ easy: 24, medium: 20, hard: 16 });
   });
 
   test('tempi: pausa dopo la risposta giusta, lampeggio dell\'errore, attesa della vittoria', () => {
@@ -337,12 +337,13 @@ describe('aiuto', () => {
     expect(hintMissing(answerRight(state))).toBeNull();
   });
 
-  test('se non resta nessuna sbagliata non si consuma (facile: una sola sbagliata)', () => {
+  test('se non resta nessuna sbagliata non si consuma (facile: 3 sbagliate tolte con 3 aiuti)', () => {
     const easy = createMissing('easy', POOL, COLORS, 4);
-    const hinted = hintMissing(easy) as MissingState;
-    expect(hinted.removed).toHaveLength(1);
-    expect(hintMissing(hinted)).toBeNull();
-    expect(hinted.hintsUsed).toBe(1);
+    let state: MissingState = easy;
+    for (let i = 0; i < PUZZLE_HINTS; i++) state = hintMissing(state) as MissingState;
+    expect(state.removed).toHaveLength(3);
+    expect(hintMissing(state)).toBeNull();
+    expect(state.hintsUsed).toBe(3);
   });
 
   test('con la domanda dopo l\'aiuto si può usare di nuovo', () => {

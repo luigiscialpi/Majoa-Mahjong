@@ -137,7 +137,7 @@ describe('avvio', () => {
     expect(screen.queryByTestId(jarId(0))).toBeNull();
   });
 
-  test.each([['easy', 5], ['medium', 6], ['hard', 8]] as const)('%s: %i barattoli, con gli animali dal basso', async (difficulty, count) => {
+  test.each([['easy', 6], ['medium', 7], ['hard', 9]] as const)('%s: %i barattoli, con gli animali dal basso', async (difficulty, count) => {
     const { game } = await setup(2, difficulty);
     expect(screen.getAllByTestId(/^jars-jar-\d+$/)).toHaveLength(count);
     expect(count).toBe(JARS_CONFIG[difficulty].kinds + 2);
@@ -146,7 +146,7 @@ describe('avvio', () => {
 });
 
 describe('aspetto', () => {
-  test('ogni barattolo è 66 × 216, a colonna rovesciata, con margine 5, bordo 3 e gli angoli 12 sopra e 24 sotto', async () => {
+  test('ogni barattolo è 58 × 184, a colonna rovesciata, con margine 4, bordo 3 e gli angoli 12 sopra e 22 sotto', async () => {
     await setup();
     expect(styleOf(jarId(0))).toMatchObject({
       width: JAR.width,
@@ -164,7 +164,7 @@ describe('aspetto', () => {
     });
   });
 
-  test('ogni animale è una miniatura piatta larga 50 e alta 36', async () => {
+  test('ogni animale è una miniatura piatta larga 44 e alta 31', async () => {
     await setup();
     const call = miniMock.mock.calls.find((c) => c[0].testID === 'jars-ball-0-0')![0];
     expect(call).toMatchObject({ flat: true, width: BALL_WIDTH, height: BALL.height });

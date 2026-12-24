@@ -46,11 +46,12 @@ describe('animali dei rompicapi', () => {
     }
   });
 
-  test('con i colori veri, le risposte distano sempre almeno 80 (le soglie più basse non servono)', () => {
+  test('con i colori veri, in Facile le risposte distano sempre almeno 80 (in Medio/Difficile i distrattori sono più simili)', () => {
     for (const difficulty of PUZZLE_DIFFICULTIES) {
       for (let seed = 1; seed <= 300; seed++) {
         for (const q of createMissing(difficulty, ANIMAL_DESIGNS, ANIMAL_COLORS, seed).questions) {
           expect(q.options).toHaveLength(MISSING_OPTIONS[difficulty]);
+          if (difficulty !== 'easy') continue;
           for (let a = 0; a < q.options.length; a++) {
             for (let b = a + 1; b < q.options.length; b++) {
               expect(colorDistance(ANIMAL_COLORS[q.options[a]], ANIMAL_COLORS[q.options[b]])).toBeGreaterThanOrEqual(80);

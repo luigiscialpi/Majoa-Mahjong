@@ -16,9 +16,14 @@ export const HINT_INSET = HINT_RING.inset;
 /** Le frecce `.dpad button`: 60 × 50, intervallo 8, raggio 12, simbolo di 24 e ombra piena di 4. */
 export const ARROW = { width: 60, height: 50, gap: 8, radius: 12, size: 24, shadow: 4 } as const;
 
-/** Il lato di una casella (`sizeFor(n, n, 330)` e `⌊340 / n⌋`): il labirinto sta nello schermo, mai sotto 34, e non oltre 340 in tutto. */
+/** Il lato massimo del labirinto (escluso il margine del pannello) e la soglia di swipe in dp. */
+export const MAZE_MAX_SIZE = 364;
+export const SWIPE_MIN_DISTANCE = 24;
+
+/** Il lato di una casella: il labirinto sta nello schermo e non supera `MAZE_MAX_SIZE` in tutto (in 11×11 resta ≥ 30 dp). */
 export function mazeCellSize(n: number, windowWidth: number, windowHeight: number): number {
-  return Math.min(sizeFor(n, n, 330, windowWidth, windowHeight), Math.floor(340 / n));
+  const maxBoard = Math.min(windowWidth - 32 - 2 * PANEL_PAD, windowHeight - 240, MAZE_MAX_SIZE);
+  return Math.max(24, Math.floor(maxBoard / n));
 }
 
 /** Il pannello di cartone: le caselle più il margine di 6 per lato. */

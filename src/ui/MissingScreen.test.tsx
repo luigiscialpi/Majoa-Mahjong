@@ -115,15 +115,15 @@ beforeEach(() => {
 afterEach(() => setSoundService(null));
 
 describe('avvio', () => {
-  test('toglie 1 ✨, la scrive subito e mostra la prima domanda con due risposte', async () => {
+  test('toglie 1 ✨, la scrive subito e mostra la prima domanda con quattro risposte', async () => {
     const { store, onProgress } = await setup(3);
     expect(await screen.findByTestId(option(0))).toBeTruthy();
-    expect(buttons()).toHaveLength(2);
-    expect(buttons().map((b) => b.props.accessibilityLabel)).toEqual(['Animale 1', 'Animale 2']);
+    expect(buttons()).toHaveLength(4);
+    expect(buttons().map((b) => b.props.accessibilityLabel)).toEqual(['Animale 1', 'Animale 2', 'Animale 3', 'Animale 4']);
     expect(screen.getByTestId('missingPiece-coins').props.children).toBe('✨ 2');
     expect((await saved(store)).coins).toBe(2);
     expect(onProgress).toHaveBeenCalledWith(expect.objectContaining({ coins: 2 }));
-    expect(info()).toBe('Domanda 1/3');
+    expect(info()).toBe('Domanda 1/4');
     expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (3)');
   });
 
@@ -131,10 +131,10 @@ describe('avvio', () => {
     await setup(3);
     await screen.findByTestId(option(0));
     const q = easy.questions[0];
-    expect(drawingProps()).toMatchObject({ svg: { id: q.design }, width: 248, question: { x: q.x, y: q.y, size: 28 } });
+    expect(drawingProps()).toMatchObject({ svg: { id: q.design }, width: 248, question: { x: q.x, y: q.y, size: 24 } });
     const options = optionProps();
     expect(options.map((p) => p.svg)).toEqual(q.options.map((id) => ({ id })));
-    for (const p of options) expect(p).toMatchObject({ size: 156, question: { x: q.x, y: q.y, size: 28 } });
+    for (const p of options) expect(p).toMatchObject({ size: 166, question: { x: q.x, y: q.y, size: 24 } });
     expect(q.options[q.correct]).toBe(q.design);
   });
 
@@ -172,16 +172,18 @@ describe('avvio', () => {
 
 describe('difficoltà', () => {
   test.each([
-    ['easy', 'Domanda 1/3', 2, 164, 156, 28],
-    ['medium', 'Domanda 1/4', 4, 164, 156, 26],
-    ['hard', 'Domanda 1/5', 6, 108, 100, 24],
+    ['easy', 'Domanda 1/4', 4, 174, 166, 24],
+    ['medium', 'Domanda 1/5', 6, 114.66666666666667, 106.66666666666667, 20],
+    ['hard', 'Domanda 1/6', 8, 84, 76, 16],
   ] as const)('%s: %s, %i risposte larghe %i dp (disegno dentro: %i dp), quadrato tolto di lato %i', async (difficulty, text, count, cell, side, squareSize) => {
     await setup(3, {}, (s) => s, difficulty);
     await screen.findByTestId(option(0));
     expect(info()).toBe(text);
     expect(buttons()).toHaveLength(count);
-    expect(StyleSheet.flatten(screen.getByTestId(option(0)).props.style)).toMatchObject({ width: cell, height: cell });
-    expect(optionProps().map((p) => p.size)).toEqual(Array(count).fill(side));
+    const style = StyleSheet.flatten(screen.getByTestId(option(0)).props.style) as { width: number; height: number };
+    expect(style.width).toBeCloseTo(cell, 5);
+    expect(style.height).toBeCloseTo(cell, 5);
+    optionProps().forEach((p) => expect(p.size).toBeCloseTo(side, 5));
     expect(drawingProps().question.size).toBe(squareSize);
   });
 });
@@ -197,16 +199,20 @@ describe('cartone', () => {
   });
 
   test.each([
-    ['easy', 2, 164],
-    ['medium', 4, 164],
-    ['hard', 6, 108],
+    ['easy', 4, 174],
+    ['medium', 6, 114.66666666666667],
+    ['hard', 8, 84],
   ] as const)('%s: ogni risposta (%i) sta su un cartone quadrato di %i dp con raggio e ombra di `.opt`', async (difficulty, count, cell) => {
     await setup(3, {}, (s) => s, difficulty);
     await screen.findByTestId(option(0));
     const options = cardboards().slice(1);
     expect(options).toHaveLength(count);
     expect(original('.opt')).toEqual({ radius: 14, shadow: 4 });
-    for (const board of options) expect(board).toMatchObject({ width: cell, height: cell, ...original('.opt') });
+    for (const board of options) {
+      expect(board.width).toBeCloseTo(cell, 5);
+      expect(board.height).toBeCloseTo(cell, 5);
+      expect(board).toMatchObject(original('.opt'));
+    }
   });
 
   test('il fondo non è più sul Pressable: ci sono il cartone sotto e l\'anello sopra', async () => {
@@ -220,7 +226,7 @@ describe('cartone', () => {
   test('nessun cartone ha un\'opacità finché nessuna risposta è tolta', async () => {
     await setup(3, {}, (s) => s, 'medium');
     await screen.findByTestId(option(0));
-    expect(cardboards().map(opacityOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(cardboards().map(opacityOf)).toEqual(Array(7).fill(undefined));
   });
 });
 
@@ -233,10 +239,10 @@ describe('schermo stretto', () => {
       expect(drawingProps().width).toBe(198); // 300 × 0,7 = 210, meno 2 × 6 di margine
       expect(cardboards()[0]).toMatchObject({ width: 210 });
       expect(cardboards()[0].height).toBeCloseTo((198 * 4) / 3 + 12, 6);
-      expect(cardboards().slice(1)).toHaveLength(6);
-      expect(cardboards()[1]).toMatchObject({ width: 84, height: 84 });
-      expect(StyleSheet.flatten(screen.getByTestId(option(0)).props.style)).toMatchObject({ width: 84 }); // (300 − 32 − 2 × 8) / 3
-      expect(optionProps().map((p) => p.size)).toEqual(Array(6).fill(76));
+      expect(cardboards().slice(1)).toHaveLength(8);
+      expect(cardboards()[1]).toMatchObject({ width: 61, height: 61 }); // (300 − 32 − 3 × 8) / 4 = 61
+      expect(StyleSheet.flatten(screen.getByTestId(option(0)).props.style)).toMatchObject({ width: 61 });
+      expect(optionProps().map((p) => p.size)).toEqual(Array(8).fill(53));
     } finally {
       dimensions.mockRestore();
     }
@@ -253,10 +259,10 @@ describe('risposte', () => {
     expect(StyleSheet.flatten(screen.getByTestId(option(q0.correct)).props.style)).toMatchObject({ borderColor: '#1fbf5a' });
     expect(q0.options.every((_, i) => i === q0.correct || !stateOf(i).selected)).toBe(true);
     await wait(649);
-    expect(info()).toBe('Domanda 1/4');
+    expect(info()).toBe('Domanda 1/5');
     expect(drawingProps().svg).toEqual({ id: q0.design });
     await wait(1);
-    expect(info()).toBe('Domanda 2/4');
+    expect(info()).toBe('Domanda 2/5');
     const q1 = medium.questions[1];
     expect(drawingProps()).toMatchObject({ svg: { id: q1.design }, question: { x: q1.x, y: q1.y } });
     expect(optionProps().map((p) => p.svg)).toEqual(q1.options.map((id) => ({ id })));
@@ -276,7 +282,7 @@ describe('risposte', () => {
     expect(flashing(bad)).toBe(true);
     await wait(1);
     expect(flashing(bad)).toBe(false);
-    expect(info()).toBe('Domanda 1/4');
+    expect(info()).toBe('Domanda 1/5');
     expect(stateOf(q0.correct).selected).toBe(false);
   });
 
@@ -296,7 +302,7 @@ describe('vittoria', () => {
     await screen.findByTestId(option(0));
     await solveFrom(easy, 0);
     // l'ultima domanda è passata e la partita è vinta: manca solo l'esito
-    expect(info()).toBe('Domanda 3/3');
+    expect(info()).toBe('Domanda 4/4');
     expect(screen.queryByTestId('missingPiece-win')).toBeNull();
     await wait(299);
     expect(screen.queryByTestId('missingPiece-win')).toBeNull();
@@ -316,7 +322,7 @@ describe('vittoria', () => {
     await setup(3);
     await screen.findByTestId(option(0));
     await solveFrom(easy, 0);
-    const last = easy.questions[2];
+    const last = easy.questions[3];
     expect(drawingProps().svg).toEqual({ id: last.design });
     expect(stateOf(last.correct).selected).toBe(true);
   });
@@ -395,17 +401,17 @@ describe('aiuto', () => {
     await press('missingPiece-hint');
     await press(option(medium.questions[0].correct));
     await wait(650);
-    expect(medium.questions[1].options.map((_, i) => stateOf(i).disabled)).toEqual([false, false, false, false]);
+    expect(medium.questions[1].options.map((_, i) => stateOf(i).disabled)).toEqual(Array(6).fill(false));
   });
 
-  test('con una sola sbagliata, tolta quella un altro aiuto non serve e non si consuma', async () => {
+  test('con tre sbagliate su facile, tolte tutte e tre un altro aiuto non si consuma', async () => {
     await setup(3);
     await screen.findByTestId(option(0));
+    for (let i = 0; i < 3; i++) await press('missingPiece-hint');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (0)');
     await press('missingPiece-hint');
-    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (2)');
-    await press('missingPiece-hint');
-    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (2)');
-    expect(screen.getByTestId('missingPiece-note').props.children).toContain('È stata tolta una risposta sbagliata');
+    expect(screen.getByTestId('missingPiece-hint').props.accessibilityLabel).toBe('Aiuto (0)');
+    expect(screen.getByTestId('missingPiece-note').props.children).toContain('Non ci sono più aiuti');
   });
 
   test('dopo tre aiuti non ce ne sono più', async () => {
@@ -443,7 +449,7 @@ describe('suoni, vibrazioni e scossa', () => {
     await screen.findByTestId(option(0));
     expect(sound.played).toEqual(['start']);
     expect(sound.haptics).toEqual([]);
-    expect(shakeKeys()).toEqual([0, 0]);
+    expect(shakeKeys()).toEqual([0, 0, 0, 0]);
   });
 
   test('senza ✨ la partita non parte e non suona', async () => {
@@ -459,7 +465,7 @@ describe('suoni, vibrazioni e scossa', () => {
     expect(sound.played).toEqual(['start', 'match_1']);
     expect(sound.matches).toEqual([1]);
     expect(sound.haptics).toEqual(['light']);
-    expect(shakeKeys()).toEqual([0, 0]);
+    expect(shakeKeys()).toEqual([0, 0, 0, 0]);
   });
 
   test('una risposta sbagliata fa «blocked» con la vibrazione di avvertimento e scuote solo lei', async () => {
@@ -502,7 +508,7 @@ describe('suoni, vibrazioni e scossa', () => {
     await press(option(wrongOf(medium.questions[0])));
     await press(option(medium.questions[0].correct));
     await wait(650);
-    expect(info()).toBe('Domanda 2/4');
+    expect(info()).toBe('Domanda 2/5');
     expect(shakeKeys().reduce((a, b) => a + b, 0)).toBe(1);
   });
 

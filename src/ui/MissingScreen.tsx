@@ -25,7 +25,7 @@ const PANEL_SHADOW = 6;
 const OPTION_RADIUS = 14;
 const OPTION_SHADOW = 4;
 /** Le risposte: al massimo 340 dp in due colonne (3 colonne con 6 risposte) e 4 dp tra il riquadro e il disegno (`.opts`, `.opt`). */
-const OPTIONS_MAX = 340;
+const OPTIONS_MAX = 360;
 const OPTION_PAD = 4;
 const GOOD = '#1fbf5a';
 const BAD = '#ff5252';
@@ -100,8 +100,8 @@ export function MissingScreen({ difficulty, store, progress, onProgress, onExit,
   const panel = Math.min(width * DRAWING_SHARE, DRAWING_MAX);
   const drawingWidth = panel - 2 * DRAWING_PAD;
   const panelHeight = (drawingWidth * 4) / 3 + 2 * DRAWING_PAD;
-  const columns = question.options.length > 4 ? 3 : 2;
-  const gap = columns === 3 ? 8 : 12;
+  const columns = question.options.length > 6 ? 4 : question.options.length > 4 ? 3 : 2;
+  const gap = columns >= 3 ? 8 : 12;
   const gridWidth = Math.min(width - 2 * SIDE, OPTIONS_MAX);
   const cell = (gridWidth - gap * (columns - 1)) / columns;
 

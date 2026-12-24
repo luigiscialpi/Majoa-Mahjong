@@ -6,11 +6,11 @@ import type { Stars } from './stars';
 // un barattolo su un altro, vuoto o con lo stesso animale in cima e con posto; si vince con ogni barattolo vuoto o con 4 animali uguali.
 // Macchina a stati pura: la schermata chiama `tapJar`, `undoJar` e `hintJars`.
 
-/** Specie e mosse del rimescolamento per difficoltà (`kinds=[3,4,6]`, `want=[26,56,100]`); i barattoli sono le specie più 2 vuoti. */
-export const JARS_CONFIG: Readonly<Record<PuzzleDifficulty, { readonly kinds: number; readonly scramble: number }>> = {
-  easy: { kinds: 3, scramble: 26 },
-  medium: { kinds: 4, scramble: 56 },
-  hard: { kinds: 6, scramble: 100 },
+/** Specie, mosse del rimescolamento e soglia minima di soluzione (`minPar`) per difficoltà; i barattoli sono le specie più 2 vuoti. */
+export const JARS_CONFIG: Readonly<Record<PuzzleDifficulty, { readonly kinds: number; readonly scramble: number; readonly minPar: number }>> = {
+  easy: { kinds: 4, scramble: 40, minPar: 8 },
+  medium: { kinds: 5, scramble: 90, minPar: 14 },
+  hard: { kinds: 7, scramble: 160, minPar: 22 },
 };
 
 /** Quanti animali ci stanno in un barattolo (`cap`) e quanti ce ne sono di ogni specie. */
@@ -79,14 +79,19 @@ function scramble(kinds: number, want: number, rng: Rng): { jars: number[][]; mo
     jars = Array.from({ length: count }, (_, i) => (i < kinds ? Array<number>(JAR_FILL).fill(i) : []));
     moves = 0;
     let tries = 0;
+    let lastFrom = -1;
+    let lastTo = -1;
     while (moves < want && tries++ < SCRAMBLE_TRIES) {
       const b = rng.int(count);
       const a = rng.int(count);
       if (a === b || !jars[b].length || jars[a].length >= JAR_CAPACITY) continue;
+      if (b === lastTo && a === lastFrom) continue;
       const from = jars[b];
       // solo un animale che ci rientra con le regole del gioco: l'unico del barattolo o con lo stesso sotto
       if (!(from.length === 1 || from[from.length - 1] === from[from.length - 2])) continue;
       jars[a].push(from.pop()!);
+      lastFrom = b;
+      lastTo = a;
       moves++;
     }
     attempt++;
@@ -94,16 +99,22 @@ function scramble(kinds: number, want: number, rng: Rng): { jars: number[][]; mo
   return { jars, moves };
 }
 
-/** Una partita nuova: le specie sono animali sorteggiati dal `pool`, il rimescolamento parte dai barattoli ordinati (`buildJars`). */
+/** Una partita nuova: le specie sono animali sorteggiati dal `pool`; ripete il rimescolamento finché la soluzione è almeno `minPar` mosse. */
 export function createJars(difficulty: PuzzleDifficulty, pool: readonly number[], seed: number, limit = SOLVER_NODE_LIMIT): JarsState {
-  const { kinds, scramble: want } = JARS_CONFIG[difficulty];
+  const { kinds, scramble: want, minPar } = JARS_CONFIG[difficulty];
   if (pool.length < kinds) throw new RangeError(`servono almeno ${kinds} animali, ce ne sono ${pool.length}`);
   const rng = createRng(seed);
   const designs = rng.shuffle([...pool]).slice(0, kinds);
-  const { jars, moves } = scramble(kinds, want, rng);
-  // Se il solutore non trova una soluzione nel suo limite (nelle prove non è mai successo) resta il riferimento dell'originale
-  const par = searchJars(jars, limit)?.length || moves;
-  return { difficulty, kinds, designs, jars, par, selected: null, moves: 0, history: [], hintsUsed: 0 };
+  const attempts = limit > 0 ? 12 : 1;
+  let best = { jars: [] as number[][], par: 0 };
+  for (let i = 0; i < attempts; i++) {
+    const { jars, moves } = scramble(kinds, want, rng);
+    const found = limit > 0 ? (searchJars(jars, limit)?.length ?? 0) : 0;
+    const par = found || moves;
+    if (par > best.par) best = { jars, par };
+    if (found >= minPar) break;
+  }
+  return { difficulty, kinds, designs, jars: best.jars, par: best.par, selected: null, moves: 0, history: [], hintsUsed: 0 };
 }
 
 export function isJarsWon(state: JarsState): boolean {

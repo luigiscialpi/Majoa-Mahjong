@@ -5,12 +5,12 @@ import { PUZZLE_HINTS, type PuzzleDifficulty } from './puzzles';
 // tolto e, sotto, lo stesso punto di animali diversi: si tocca quello giusto. Ogni tocco su uno sbagliato conta un errore, anche
 // ripetuto sullo stesso pezzo. Macchina a stati pura: la schermata chiama `pickOption`, poi `advanceMissing` dopo `MISSING_CORRECT_MS`.
 
-/** Domande per difficoltà (come l'originale). */
-export const MISSING_QUESTIONS: Readonly<Record<PuzzleDifficulty, number>> = { easy: 3, medium: 4, hard: 5 };
+/** Domande per difficoltà (riequilibrate). */
+export const MISSING_QUESTIONS: Readonly<Record<PuzzleDifficulty, number>> = { easy: 4, medium: 5, hard: 6 };
 /** Risposte per domanda: quella giusta e le sbagliate. */
-export const MISSING_OPTIONS: Readonly<Record<PuzzleDifficulty, number>> = { easy: 2, medium: 4, hard: 6 };
+export const MISSING_OPTIONS: Readonly<Record<PuzzleDifficulty, number>> = { easy: 4, medium: 6, hard: 8 };
 /** Lato del quadrato tolto, nel disegno di 60×80. */
-export const MISSING_PIECE_SIZE: Readonly<Record<PuzzleDifficulty, number>> = { easy: 28, medium: 26, hard: 24 };
+export const MISSING_PIECE_SIZE: Readonly<Record<PuzzleDifficulty, number>> = { easy: 24, medium: 20, hard: 16 };
 
 /** Dopo una risposta giusta, prima della domanda dopo (ms). */
 export const MISSING_CORRECT_MS = 650;
@@ -70,9 +70,14 @@ export type MissingState = {
   readonly hintsUsed: number;
 };
 
-/** `n` disegni diversi da `except`, di colore diverso tra loro e da quello di `except` (`distinctPick`). */
-function pickDistinct(n: number, except: number, pool: readonly number[], colors: Readonly<Record<number, Rgb>>, rng: Rng): number[] {
+/** `n` disegni diversi da `except`: su `easy` di colore ben diverso (`distinctPick`), su `medium`/`hard` di colore più vicino così conta il tratto. */
+function pickDistractors(n: number, except: number, difficulty: PuzzleDifficulty, pool: readonly number[], colors: Readonly<Record<number, Rgb>>, rng: Rng): number[] {
   const candidates = rng.shuffle(pool.filter((d) => d !== except));
+  if (difficulty !== 'easy') {
+    const byCloseness = [...candidates].sort((a, b) => colorDistance(colors[a], colors[except]) - colorDistance(colors[b], colors[except]));
+    const window = difficulty === 'hard' ? n : Math.min(byCloseness.length, n + 3);
+    return rng.shuffle(byCloseness.slice(0, window)).slice(0, n);
+  }
   for (const threshold of MISSING_COLOR_THRESHOLDS) {
     const picked: number[] = [];
     const taken: Rgb[] = [colors[except]];
@@ -99,7 +104,7 @@ function createQuestion(difficulty: PuzzleDifficulty, pool: readonly number[], c
   // questo scarto non scatta mai, quindi qui non c'è (il test lo verifica).
   const x = round1(cx - size / 2);
   const y = round1(cy - size / 2);
-  const options = rng.shuffle([design, ...pickDistinct(MISSING_OPTIONS[difficulty] - 1, design, pool, colors, rng)]);
+  const options = rng.shuffle([design, ...pickDistractors(MISSING_OPTIONS[difficulty] - 1, design, difficulty, pool, colors, rng)]);
   return { design, x, y, size, options, correct: options.indexOf(design) };
 }
 

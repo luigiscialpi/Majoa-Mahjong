@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import type { SaveStore } from '../application/saveStore';
 import { MAZE_HINT_MS, MAZE_WIN_DELAY_MS, canRefundMaze, createMaze, directionTarget, hintMaze, isMazeWon, mazeGoal, mazeStars, stepMaze, type MazeDirection, type MazeState } from '../domain/mazePuzzle';
 import type { Progress } from '../domain/progress';
@@ -8,21 +9,13 @@ import { levelPalette } from '../infrastructure/content/legacyThemes';
 import { ANIMAL_DESIGNS } from '../infrastructure/content/puzzleAnimals';
 import { useTranslation } from '../infrastructure/i18n';
 import { Cardboard } from './Cardboard';
-import { FlatButton } from './FlatButton';
-import { ARROW, GOAL_SIZE, HINT_INSET, HINT_WIDTH, MAZE_COLORS, PANEL_RADIUS, PANEL_SHADOW, WALL, WALL_COLOR, mazeCellSize, mazePanelSize, playerSize } from './mazeGeometry';
+import { GOAL_SIZE, HINT_INSET, HINT_WIDTH, MAZE_COLORS, PANEL_RADIUS, PANEL_SHADOW, SWIPE_MIN_DISTANCE, WALL, WALL_COLOR, mazeCellSize, mazePanelSize, playerSize } from './mazeGeometry';
 import { MiniTile } from './miniTiles';
 import { PuzzleFrame } from './PuzzleFrame';
 import { useTileSvgs } from './svgs';
 import { usePuzzleHint } from './usePuzzleHint';
 import { usePuzzleSession } from './usePuzzleSession';
 import { useTimedFlag } from './useTimedFlag';
-
-const ARROWS: readonly { direction: MazeDirection; symbol: string }[] = [
-  { direction: 'up', symbol: '↑' },
-  { direction: 'left', symbol: '←' },
-  { direction: 'right', symbol: '→' },
-  { direction: 'down', symbol: '↓' },
-];
 
 export type MazeScreenProps = {
   difficulty: PuzzleDifficulty;
@@ -86,49 +79,61 @@ export function MazeScreen({ difficulty, store, progress, onProgress, onExit, se
   const panel = mazePanelSize(game.size, cell);
   const goal = mazeGoal(game.size);
 
+  /** Swipe sul pannello: un passo lungo l'asse prevalente (soglia `SWIPE_MIN_DISTANCE`). */
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .minDistance(SWIPE_MIN_DISTANCE)
+    .onEnd((e) => {
+      const dx = e.translationX;
+      const dy = e.translationY;
+      if (Math.hypot(dx, dy) < SWIPE_MIN_DISTANCE) return;
+      const direction: MazeDirection = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+      go(directionTarget(game, direction));
+    });
+
   return (
     <PuzzleFrame prefix="maze" title={t('pz_maze')} session={session} info={t('pzInfoMoves', { n: game.moves })} infoTestID="maze-moves" hintsUsed={game.hintsUsed} onHint={hint} note={note}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Cardboard width={panel} height={panel} radius={PANEL_RADIUS} shadow={PANEL_SHADOW} from={MAZE_COLORS.panel} to={MAZE_COLORS.panel}>
-          <View style={styles.grid}>
-            {Array.from({ length: game.size }, (_, row) => (
-              <View key={row} style={styles.row}>
-                {Array.from({ length: game.size }, (_, col) => {
-                  const k = row * game.size + col;
-                  const walls = game.walls[k];
-                  const here = k === game.position;
-                  return (
-                    <Pressable
-                      key={k}
-                      onPress={() => go(k)}
-                      style={[
-                        styles.cell,
-                        {
-                          width: cell,
-                          height: cell,
-                          backgroundColor: here ? MAZE_COLORS.here : k === goal ? MAZE_COLORS.goal : MAZE_COLORS.cell,
-                        },
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('pzCell', { n: k + 1 })}
-                      accessibilityState={{ selected: here }}
-                      testID={`maze-cell-${k}`}
-                    >
-                      {WALL_SIDES.map((side) => (walls[side] ? <View key={side} pointerEvents="none" style={[styles.wall, wallStyles[side]]} testID={`maze-wall-${k}-${side}`} /> : null))}
-                      {here ? <MiniTile slot={game.design} svgs={svgs ?? []} palette={palette} width={playerSize(cell)} height={playerSize(cell)} flat /> : k === goal ? <Text style={styles.goal}>⭐</Text> : null}
-                      {hintOn && hinted.includes(k) ? <View pointerEvents="none" style={styles.hint} testID={`maze-hint-${k}`} /> : null}
-                    </Pressable>
-                  );
-                })}
+        <GestureDetector gesture={swipe}>
+          <View testID="maze-swipe-area">
+            <Cardboard width={panel} height={panel} radius={PANEL_RADIUS} shadow={PANEL_SHADOW} from={MAZE_COLORS.panel} to={MAZE_COLORS.panel}>
+              <View style={styles.grid}>
+                {Array.from({ length: game.size }, (_, row) => (
+                  <View key={row} style={styles.row}>
+                    {Array.from({ length: game.size }, (_, col) => {
+                      const k = row * game.size + col;
+                      const walls = game.walls[k];
+                      const here = k === game.position;
+                      return (
+                        <Pressable
+                          key={k}
+                          onPress={() => go(k)}
+                          style={[
+                            styles.cell,
+                            {
+                              width: cell,
+                              height: cell,
+                              backgroundColor: here ? MAZE_COLORS.here : k === goal ? MAZE_COLORS.goal : MAZE_COLORS.cell,
+                            },
+                          ]}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('pzCell', { n: k + 1 })}
+                          accessibilityState={{ selected: here }}
+                          testID={`maze-cell-${k}`}
+                        >
+                          {WALL_SIDES.map((side) => (walls[side] ? <View key={side} pointerEvents="none" style={[styles.wall, wallStyles[side]]} testID={`maze-wall-${k}-${side}`} /> : null))}
+                          {here ? <MiniTile slot={game.design} svgs={svgs ?? []} palette={palette} width={playerSize(cell)} height={playerSize(cell)} flat /> : k === goal ? <Text style={styles.goal}>⭐</Text> : null}
+                          {hintOn && hinted.includes(k) ? <View pointerEvents="none" style={styles.hint} testID={`maze-hint-${k}`} /> : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
               </View>
-            ))}
+            </Cardboard>
           </View>
-        </Cardboard>
-        <View style={styles.arrows}>
-          {ARROWS.map(({ direction, symbol }) => (
-            <FlatButton key={direction} width={ARROW.width} height={ARROW.height} radius={ARROW.radius} shadow={ARROW.shadow} label={symbol} size={ARROW.size} onPress={() => go(directionTarget(game, direction))} accessibilityLabel={symbol} testID={`maze-arrow-${direction}`} />
-          ))}
-        </View>
+        </GestureDetector>
       </ScrollView>
     </PuzzleFrame>
   );
@@ -143,7 +148,6 @@ const styles = StyleSheet.create({
   wall: { position: 'absolute', backgroundColor: WALL_COLOR },
   goal: { fontSize: GOAL_SIZE },
   hint: { position: 'absolute', top: HINT_INSET, left: HINT_INSET, right: HINT_INSET, bottom: HINT_INSET, borderWidth: HINT_WIDTH, borderColor: MAZE_COLORS.hint },
-  arrows: { flexDirection: 'row', gap: ARROW.gap, justifyContent: 'center', paddingBottom: ARROW.shadow },
 });
 
 const wallStyles = StyleSheet.create({

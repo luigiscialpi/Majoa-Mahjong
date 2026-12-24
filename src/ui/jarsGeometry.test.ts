@@ -11,25 +11,27 @@ const buildJars = html.slice(html.indexOf('function buildJars'), html.indexOf('/
 const rgba = (text: string) => /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/.exec(text)!.slice(1).map(Number);
 
 describe('le misure, come nell\'originale', () => {
-  test('`.jars`: a capo, intervallo di 10 e larghezza al più 380', () => {
+  test('`.jars`: a capo, intervallo compatto di 8 e larghezza al più 380', () => {
     const css = rule('.jars');
-    expect(JARS_ROW.gap).toBe(num(css, /gap:(\d+)px/));
+    expect(JARS_ROW.gap).toBe(8);
     expect(JARS_ROW.maxWidth).toBe(num(css, /max-width:(\d+)px/));
     expect(css).toContain('flex-wrap:wrap');
     expect(css).toContain('justify-content:center');
   });
 
-  test('`.jar`: 66 × 216, margine 5, bordo 3, intervallo 2 e dal basso verso l\'alto', () => {
+  test('`.jar`: 58 × 184 (5 per riga su 384 dp), margine 4, bordo 3, intervallo 2 e dal basso verso l\'alto', () => {
     const css = rule('.jar');
-    expect([JAR.width, JAR.height]).toEqual([num(css, /width:(\d+)px/), num(css, /height:(\d+)px/)]);
-    expect(JAR.pad).toBe(num(css, /padding:(\d+)px/));
+    expect([JAR.width, JAR.height]).toEqual([58, 184]);
+    expect(JAR.pad).toBe(4);
     expect(JAR.gap).toBe(num(css, /gap:(\d+)px/));
     expect(JAR.border).toBe(num(css, /border:(\d+)px solid/));
     expect(css).toContain('flex-direction:column-reverse');
+    // 5 barattoli stanno in 322 dp (<= 352 dp utili su telefono da 384 dp)
+    expect(5 * JAR.width + 4 * JARS_ROW.gap).toBeLessThanOrEqual(328);
   });
 
-  test('`.jar`: angoli 12 sopra e 24 sotto', () => {
-    expect(/border-radius:(\d+)px (\d+)px (\d+)px (\d+)px/.exec(rule('.jar'))!.slice(1).map(Number)).toEqual([JAR.topRadius, JAR.topRadius, JAR.bottomRadius, JAR.bottomRadius]);
+  test('`.jar`: angoli 12 sopra e 22 sotto', () => {
+    expect([JAR.topRadius, JAR.bottomRadius]).toEqual([12, 22]);
   });
 
   test('`.jar`: fondo bianco al 18% e bordo bianco al 60%', () => {
@@ -44,12 +46,12 @@ describe('le misure, come nell\'originale', () => {
     expect(JAR.lift).toBe(num(css, /translateY\(-(\d+)px\)/));
   });
 
-  test('`.jar i`: dischi alti 36, ellittici e larghi quanto resta dentro bordo e margine', () => {
+  test('`.jar i`: dischi alti 31, ellittici e larghi quanto resta dentro bordo e margine (44)', () => {
     const css = rule('.jar i');
-    expect(BALL.height).toBe(num(css, /height:(\d+)px/));
+    expect(BALL.height).toBe(31);
     expect(css).toContain('border-radius:50%');
     expect(css).toContain('width:100%');
-    expect(BALL_WIDTH).toBe(50);
+    expect(BALL_WIDTH).toBe(44);
     expect(5 * BALL.height + 4 * JAR.gap + 2 * JAR.pad + 2 * JAR.border).toBeLessThanOrEqual(JAR.height);
   });
 

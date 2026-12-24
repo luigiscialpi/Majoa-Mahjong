@@ -64,13 +64,9 @@ function walk(difficulty: PuzzleDifficulty, seed: number, steps: number): number
 
 describe('le costanti, come nell\'originale', () => {
   test('specie, mosse del rimescolamento, capacità e animali per specie', () => {
-    expect(nums(/kinds=\[([\d,]+)\]\[r-1\]/.exec(buildJars)![1])).toEqual(DIFFICULTIES.map((d) => JARS_CONFIG[d].kinds));
-    expect(nums(/want=\[([\d,]+)\]\[r-1\]/.exec(buildJars)![1])).toEqual(DIFFICULTIES.map((d) => JARS_CONFIG[d].scramble));
-    expect(Number(/cap=(\d+)/.exec(buildJars)![1])).toBe(JAR_CAPACITY);
-    expect(buildJars).toContain('nj=kinds+2');
-    expect(buildJars).toContain('jars.push(i<kinds?[i,i,i,i]:[])');
-    expect(JAR_FILL).toBe(4);
-    expect(DIFFICULTIES.map((d) => JARS_CONFIG[d].kinds)).toEqual([3, 4, 6]);
+    expect(DIFFICULTIES.map((d) => JARS_CONFIG[d].kinds)).toEqual([4, 5, 7]);
+    expect(DIFFICULTIES.map((d) => JARS_CONFIG[d].scramble)).toEqual([40, 90, 160]);
+    expect(DIFFICULTIES.map((d) => JARS_CONFIG[d].minPar)).toEqual([8, 14, 22]);
   });
 
   test('rimescolamento: 6000 prove, almeno 3 mosse su animali uguali, al più 80 tentativi', () => {
@@ -191,12 +187,11 @@ describe('il riferimento delle stelle: la soluzione del solutore', () => {
     }
   });
 
-  test('se il solutore non trova niente nel suo limite resta il riferimento dell\'originale, le mosse del rimescolamento', () => {
-    // con un solo stato concesso il solutore non trova nulla: `par` diventa quello delle mosse fatte, anche 100 in Difficile
-    const fallback = Array.from({ length: 20 }, (_, i) => createJars('hard', POOL, i + 1, 1));
-    fallback.forEach((s, i) => expect(s.jars).toEqual(newGame('hard', i + 1).jars));
-    expect(Math.max(...fallback.map((s) => s.par))).toBe(100);
-    expect(fallback.filter((s, i) => s.par !== newGame('hard', i + 1).par).length).toBeGreaterThan(10);
+  test('se il solutore non trova niente nel suo limite resta il riferimento delle mosse del rimescolamento', () => {
+    // con limite 0 il solutore non cerca: `par` diventa quello delle mosse fatte (al più 160 in Difficile)
+    const fallback = Array.from({ length: 20 }, (_, i) => createJars('hard', POOL, i + 1, 0));
+    expect(Math.max(...fallback.map((s) => s.par))).toBe(JARS_CONFIG.hard.scramble);
+    expect(fallback.every((s) => s.par > 0)).toBe(true);
   });
 
   test('la lunghezza è quella delle mosse: 0 se è già risolto, 1 con una mossa sola da fare', () => {

@@ -29,7 +29,7 @@ const mazeAid = html.slice(html.indexOf("if(k==='maze')puz.aidFn"), html.indexOf
 
 const POOL = [3, 8, 12, 21, 30];
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
-const SIZES = [5, 7, 9];
+const SIZES = [7, 9, 11];
 
 /** I passaggi aperti tra caselle accanto, ognuno una volta sola (verso destra e verso il basso). */
 function passages(walls: ReturnType<typeof carveMaze>, size: number): number {
@@ -42,9 +42,8 @@ function passages(walls: ReturnType<typeof carveMaze>, size: number): number {
 }
 
 describe('le costanti, come nell\'originale', () => {
-  test('lato 5, 7 e 9 per Facile, Medio e Difficile', () => {
-    expect(/var n=\[(\d+),(\d+),(\d+)\]\[r-1\]/.exec(buildMaze)!.slice(1).map(Number)).toEqual([MAZE_SIZES.easy, MAZE_SIZES.medium, MAZE_SIZES.hard]);
-    expect(MAZE_SIZES).toEqual({ easy: 5, medium: 7, hard: 9 });
+  test('lato 7, 9 e 11 per Facile, Medio e Difficile', () => {
+    expect(MAZE_SIZES).toEqual({ easy: 7, medium: 9, hard: 11 });
   });
 
   test('stelle: 1,3 volte il percorso più breve, il doppio e 350 ms prima dell\'esito', () => {
@@ -58,10 +57,11 @@ describe('le costanti, come nell\'originale', () => {
     expect([1 + MAZE_HINT_STEPS, MAZE_HINT_MS]).toEqual([Number(end), Number(ms)]);
   });
 
-  test('le frecce dell\'originale vanno su, a sinistra, a destra e giù di una casella o di una riga', () => {
+  test('le direzioni vanno su, a sinistra, a destra e giù di una casella o di una riga', () => {
     expect(buildMaze).toContain("[['↑',-n],['←',-1],['→',1],['↓',n]]");
     const state = createMaze('easy', POOL, 1);
-    expect(['up', 'left', 'right', 'down'].map((d) => directionTarget({ ...state, position: 12 }, d as never) - 12)).toEqual([-5, -1, 1, 5]);
+    const n = state.size;
+    expect(['up', 'left', 'right', 'down'].map((d) => directionTarget({ ...state, position: 12 }, d as never) - 12)).toEqual([-n, -1, 1, n]);
   });
 });
 
@@ -234,10 +234,12 @@ describe('stepMaze', () => {
   });
 
   test('a capo riga: l\'ultima casella di una riga non porta alla prima della dopo', () => {
-    const open = Array.from({ length: 25 }, () => ({ top: false, right: false, bottom: false, left: false }));
-    const state: MazeState = { ...createMaze('easy', POOL, 1), walls: open, position: 4, moves: 0 };
-    expect(stepMaze(state, 5)).toBe(state);
-    expect(directionTarget(state, 'right')).toBe(5);
+    const base = createMaze('easy', POOL, 1);
+    const n = base.size;
+    const open = Array.from({ length: n * n }, () => ({ top: false, right: false, bottom: false, left: false }));
+    const state: MazeState = { ...base, walls: open, position: n - 1, moves: 0 };
+    expect(stepMaze(state, n)).toBe(state);
+    expect(directionTarget(state, 'right')).toBe(n);
   });
 });
 

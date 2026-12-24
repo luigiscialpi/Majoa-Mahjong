@@ -28,6 +28,14 @@ jest.mock('./Cardboard', () => {
 });
 type CardboardArgs = { width: number; height: number; radius: number; shadow?: number; from?: string; to?: string; shadowColor?: string };
 const cardboardMock = Cardboard as unknown as jest.Mock<unknown, [CardboardArgs]>;
+jest.mock('react-native-gesture-handler', () => {
+  const handlers: Record<string, unknown> = {};
+  const builder: Record<string, unknown> = {};
+  for (const name of ['runOnJS', 'maxPointers', 'minDistance']) builder[name] = () => builder;
+  for (const name of ['onEnd']) builder[name] = (handler: unknown) => ((handlers[name] = handler), builder);
+  return { Gesture: { Pan: () => builder }, GestureDetector: ({ children }: { children: unknown }) => children, __handlers: handlers };
+});
+const gesture = (jest.requireMock('react-native-gesture-handler') as { __handlers: { onEnd: (e: { translationX: number; translationY: number }) => void } }).__handlers;
 jest.mock('./svgs', () => ({ useTileSvgs: () => [] }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -104,26 +112,26 @@ describe('avvio', () => {
     expect(screen.queryByTestId(cell(0))).toBeNull();
   });
 
-  test.each([['easy', 25], ['medium', 49], ['hard', 81]] as const)('%s: %i caselle', async (difficulty, count) => {
+  test.each([['easy', 49], ['medium', 81], ['hard', 121]] as const)('%s: %i caselle', async (difficulty, count) => {
     await setup(3, difficulty);
     expect(screen.getAllByTestId(/^maze-cell-\d+$/)).toHaveLength(count);
   });
 });
 
 describe('aspetto', () => {
-  const size = mazeCellSize(5, 750, 1334);
+  const size = mazeCellSize(7, 750, 1334);
 
   test('la casella dell\'animale, quella della stella e le altre hanno i colori dell\'originale', async () => {
     await setup(3);
     expect(styleOf(cell(0))).toMatchObject({ backgroundColor: MAZE_COLORS.here, width: size, height: size });
-    expect(styleOf(cell(mazeGoal(5)))).toMatchObject({ backgroundColor: MAZE_COLORS.goal });
-    expect(styleOf(cell(7))).toMatchObject({ backgroundColor: MAZE_COLORS.cell });
+    expect(styleOf(cell(mazeGoal(7)))).toMatchObject({ backgroundColor: MAZE_COLORS.goal });
+    expect(styleOf(cell(8))).toMatchObject({ backgroundColor: MAZE_COLORS.cell });
     expect(screen.getByText('⭐')).toBeTruthy();
   });
 
   test('i muri sono barre piene di 3 `#6b4a2a` solo sui lati chiusi (evita tagli diagonali dei bordi RN)', async () => {
     await setup(3);
-    for (let k = 0; k < 25; k++) {
+    for (let k = 0; k < 49; k++) {
       const w = easy.walls[k];
       for (const side of ['top', 'right', 'bottom', 'left'] as const) {
         const wall = screen.queryByTestId(`maze-wall-${k}-${side}`);
@@ -144,17 +152,13 @@ describe('aspetto', () => {
 
   test('il pannello è un cartone a tinta unita `#fff7dd`, raggio 10, ombra 5, con le caselle e il margine', async () => {
     await setup(3);
-    expect(cardboardMock.mock.calls[0][0]).toMatchObject({ width: mazePanelSize(5, size), height: mazePanelSize(5, size), radius: PANEL_RADIUS, shadow: PANEL_SHADOW, from: '#fff7dd', to: '#fff7dd' });
+    expect(cardboardMock.mock.calls[0][0]).toMatchObject({ width: mazePanelSize(7, size), height: mazePanelSize(7, size), radius: PANEL_RADIUS, shadow: PANEL_SHADOW, from: '#fff7dd', to: '#fff7dd' });
   });
 
-  test('le quattro frecce sono cartoni da 60 × 50, raggio 12, ombra 4, nei colori dei pulsanti', async () => {
+  test('le frecce sono state rimosse: si muove con swipe o tocco sulle caselle', async () => {
     await setup(3);
-    const arrows = cardboardMock.mock.calls.slice(1, 5).map((c) => c[0]);
-    expect(arrows).toHaveLength(4);
-    for (const a of arrows) expect(a).toMatchObject({ width: ARROW.width, height: ARROW.height, radius: ARROW.radius, shadow: ARROW.shadow });
-    expect(new Set(arrows.map((a) => a.from)).size).toBe(1);
-    expect(arrows[0].shadowColor).toBeTruthy();
-    expect(screen.getAllByText(/^[↑←→↓]$/).map((n) => n.props.children)).toEqual(['↑', '←', '→', '↓']);
+    expect(screen.queryByTestId('maze-arrow-up')).toBeNull();
+    expect(screen.getByTestId('maze-swipe-area')).toBeTruthy();
   });
 });
 
@@ -169,7 +173,7 @@ describe('mosse', () => {
 
   test('un muro, una casella lontana o la propria non fanno niente, e suonano «blocked»', async () => {
     await setup(3);
-    const wallNeighbor = [1, 5].find((to) => !canStep(easy.walls, 5, 0, to))!;
+    const wallNeighbor = [1, 7].find((to) => !canStep(easy.walls, 7, 0, to))!;
     for (const to of [wallNeighbor, 12, 0]) await press(cell(to));
     expect(info()).toBe('Mosse: 0');
     expect(sound.played).toEqual(['start', 'blocked', 'blocked', 'blocked']);
@@ -183,18 +187,18 @@ describe('mosse', () => {
     expect(sound.haptics).toEqual(['light']);
   });
 
-  test('le frecce portano nella casella accanto, se non c\'è un muro', async () => {
+  test('lo swipe porta nella casella accanto, se non c\'è un muro', async () => {
     await setup(3);
-    const direction = route[1] === 1 ? 'right' : 'down';
-    await press(`maze-arrow-${direction}`);
+    const translation = route[1] === 1 ? { translationX: 40, translationY: 5 } : { translationX: 5, translationY: 40 };
+    await act(async () => { gesture.onEnd(translation); });
     expect(info()).toBe('Mosse: 1');
     expect(styleOf(cell(route[1]))).toMatchObject({ backgroundColor: MAZE_COLORS.here });
   });
 
-  test('su e a sinistra dalla prima casella sono fuori dal labirinto: «blocked», niente mossa', async () => {
+  test('swipe su e a sinistra dalla prima casella sono fuori dal labirinto: «blocked», niente mossa', async () => {
     await setup(3);
-    await press('maze-arrow-up');
-    await press('maze-arrow-left');
+    await act(async () => { gesture.onEnd({ translationX: 0, translationY: -40 }); });
+    await act(async () => { gesture.onEnd({ translationX: -40, translationY: 0 }); });
     expect(info()).toBe('Mosse: 0');
     expect(sound.played).toEqual(['start', 'blocked', 'blocked']);
   });

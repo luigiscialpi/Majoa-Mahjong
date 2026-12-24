@@ -59,7 +59,9 @@ export function PuzzleFrame({ prefix, title, session, info, infoTestID, hintsUse
           <Text style={styles.info} testID={infoTestID}>{info}</Text>
           <Button label={t('aidBtn', { n: Math.max(0, PUZZLE_HINTS - hintsUsed) })} onPress={onHint} disabled={phase !== 'playing'} testID={`${prefix}-hint`} />
         </View>
-        {note ? <Text style={styles.note} testID={`${prefix}-note`}>{hintsUsed > 0 ? `${note} · ${t('aidCap')}` : note}</Text> : null}
+        <View style={styles.noteSlot}>
+          {note ? <Text style={styles.note} testID={`${prefix}-note`}>{hintsUsed > 0 ? `${note} · ${t('aidCap')}` : note}</Text> : null}
+        </View>
         {children}
       </View>
       {result ? (
@@ -83,7 +85,8 @@ const styles = StyleSheet.create({
   coins: { fontFamily: fontFamilies.bodyBold, fontSize: 16, color: colors.ink },
   infoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 8 },
   info: { fontFamily: fontFamilies.bodyBold, fontSize: 16, color: colors.ink },
-  note: { fontFamily: fontFamilies.body, fontSize: 14, color: colors.inkSoft, marginBottom: 8 },
+  noteSlot: { minHeight: 40, justifyContent: 'center', marginBottom: 4 },
+  note: { fontFamily: fontFamilies.body, fontSize: 14, lineHeight: 19, color: colors.inkSoft },
   notice: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, paddingHorizontal: 24 },
   noticeText: { fontFamily: fontFamilies.body, fontSize: 17, color: colors.ink, textAlign: 'center' },
 });
