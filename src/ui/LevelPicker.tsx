@@ -2,7 +2,7 @@ import { memo, useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PROFILES, type Profile } from '../domain/profile';
+import type { Profile } from '../domain/profile';
 import { islandStars, levelProgress, type IslandInfo, type Progress } from '../domain/progress';
 import { campaignLevelById, campaignLevelsFor, trisLevelIds } from '../infrastructure/content/campaignLevels';
 import { PROFILE_KEYS, displayLevelNumber, islandName, starsText } from './format';
@@ -235,7 +235,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
   const [selectedIslandId, setSelectedIslandId] = useState<string | null>(null);
   const [reason, setReason] = useState<{ text: string } | null>(null);
   const { t } = useTranslation();
-  const { settings, updateSetting } = useSettings();
+  const { settings } = useSettings();
 
   useEffect(() => {
     onIslandViewChange?.(selectedIslandId !== null);
@@ -255,12 +255,16 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
   const customBg = settings.bgPalette !== 'level';
   const bgFeltA = settings.bgPalette !== 'level' ? BG_PALETTE_COLORS[settings.bgPalette].feltA : MAP_SEA_COLOR;
   const bgFeltB = settings.bgPalette !== 'level' ? BG_PALETTE_COLORS[settings.bgPalette].feltB : '#0b2d24';
-  const selectedIsland = islands.find((island) => island.id === selectedIslandId);
+  const selectedIndex = islands.findIndex((island) => island.id === selectedIslandId);
+  const selectedIsland = selectedIndex >= 0 ? islands[selectedIndex] : undefined;
   const selectedTris = selectedIslandId === 'tris';
   const selectedLevelIds = selectedIsland?.levelIds ?? (selectedTris ? trisLevelIds : []);
   const selectedName = selectedIsland ? islandName(selectedIsland.id, t) : t('trisLabel');
   const trisStars = trisLevelIds.reduce((sum, id) => sum + levelProgress(progress, id).stars, 0);
   const totalStars = islands.reduce((sum, island) => sum + islandStars(progress, island), 0) + trisStars;
+  const selectedStars = selectedIsland ? islandStars(progress, selectedIsland) : trisStars;
+  const selectedMaxStars = selectedLevelIds.length * 3;
+  const selectedPct = selectedMaxStars > 0 ? Math.min(100, Math.round((selectedStars / selectedMaxStars) * 100)) : 0;
 
   useEffect(() => {
     if (!reason) return;
@@ -278,11 +282,12 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
 
   const artSize = Math.min(ISLAND_ART_MAX, Math.max(164, Math.round(width * 0.51)));
   const isMapView = !selectedIsland && !selectedTris;
-  const showSeaBg = isMapView && !customBg;
+  const showSeaBg = !customBg;
   const content = (
     <>
       {/* Sfondo pittorico del mare smeraldo */}
       {showSeaBg ? <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" /> : null}
+      {showSeaBg && !isMapView ? <View style={styles.detailScrim} pointerEvents="none" /> : null}
 
       <View style={[styles.root, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
         <TabHeader
@@ -316,12 +321,24 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
 
         {selectedIsland || selectedTris ? (
           <>
-            <View style={styles.chips}>
-              {PROFILES.map((p) => (
-                <Pressable key={p} onPress={() => void updateSetting('defaultProfile', p)} style={[styles.chip, p === profile ? styles.chipOn : null]} accessibilityRole="button" accessibilityState={{ selected: p === profile }} testID={'profile-' + p}>
-                  <Text style={[styles.chipText, p === profile ? styles.chipTextOn : null]}>{t(PROFILE_KEYS[p])}</Text>
-                </Pressable>
-              ))}
+            <View style={styles.islandCard}>
+              <Image
+                source={islandArtFor(selectedIsland ? selectedIsland.id : 'tris', selectedIsland ? selectedIndex : 99)}
+                style={styles.islandCardArt}
+                resizeMode="contain"
+              />
+              <View style={styles.islandCardBody}>
+                <View style={styles.islandCardTop}>
+                  <Text style={styles.islandCardStars}>{`★ ${selectedStars} / ${selectedMaxStars}`}</Text>
+                  <View style={styles.profilePill}>
+                    <Text style={styles.profilePillText}>{t(PROFILE_KEYS[profile])}</Text>
+                  </View>
+                </View>
+                <View style={styles.progressTrack} accessibilityElementsHidden importantForAccessibility="no">
+                  <View style={[styles.progressFill, { width: `${selectedPct}%` }]} />
+                </View>
+                {selectedTris ? <Text style={styles.islandCardNote}>{prova ? t('testModeShort') : t('trisRoomNote')}</Text> : null}
+              </View>
             </View>
             {reason ? (
               <View style={styles.reason} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="level-reason">
@@ -344,23 +361,32 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                 const stars = levelProgress(progress, item.id).stars;
                 const number = displayLevelNumber(islands, item.id);
                 const tris = item.groupSize === 3;
+                const mastered = status.open && stars === 3;
                 const trisLabel = tris ? ` (${t('trisLabel')})` : '';
                 const label = status.open
                   ? `${t('level', { n: number })}${trisLabel}, ${t('starsOfThree', { n: stars })}`
                   : `${t('level', { n: number })}${trisLabel}, ${t('lockedLv').toLowerCase()}. ${status.reason}`;
                 return (
                   <Pressable
-                    style={({ pressed }) => [styles.level, tris ? styles.levelTris : null, status.open ? null : styles.levelLocked, pressed ? styles.levelPressed : null]}
+                    style={({ pressed }) => [
+                      styles.level,
+                      tris ? styles.levelTris : null,
+                      mastered ? styles.levelMastered : null,
+                      status.open ? null : styles.levelLocked,
+                      pressed ? styles.levelPressed : null,
+                    ]}
                     onPress={() => (status.open ? onPlay(item.id, profile) : setReason({ text: status.reason }))}
                     accessibilityRole="button"
                     accessibilityLabel={label}
                     testID={'level-' + item.id}
                   >
                     <View style={styles.levelNumber}>
-                      {status.open ? null : <AppIcon name="lock" size={13} color="rgba(255,255,255,0.75)" />}
+                      {status.open ? null : <AppIcon name="lock" size={14} color="rgba(255,255,255,0.68)" />}
                       <Text style={[styles.levelText, status.open ? null : styles.levelTextLocked]}>{number}</Text>
                     </View>
-                    {status.open ? <Text style={styles.stars}>{starsText(stars)}</Text> : null}
+                    {status.open ? (
+                      <Text style={[styles.stars, stars === 0 ? styles.starsEmpty : null]}>{starsText(stars)}</Text>
+                    ) : null}
                   </Pressable>
                 );
               }}
@@ -512,27 +538,71 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   seaBgRoot: { flex: 1, backgroundColor: '#0b2d24' },
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
+  detailScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6, 26, 21, 0.56)' },
   header: { paddingHorizontal: 14 },
   starsBadgeIcon: { fontSize: 16, color: colors.accent },
   backButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.34)', borderWidth: 1, borderColor: 'rgba(232,180,58,0.4)' },
   backText: { color: '#fdf5df', fontSize: 28, lineHeight: 30, fontFamily: fontFamilies.bodyBold },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 12, marginTop: 10, marginBottom: 8 },
-  chip: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.feltA, borderWidth: 1.5, borderColor: colors.accent },
-  chipText: { fontSize: 14, color: colors.inkSoft, fontFamily: fontFamilies.bodyBold },
-  chipTextOn: { color: colors.ink },
-  reason: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 8, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.panelHeavy },
+  islandCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 14,
+    marginTop: 10,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: 'rgba(10, 38, 31, 0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(232, 180, 58, 0.28)',
+  },
+  islandCardArt: { width: 62, height: 62 },
+  islandCardBody: { flex: 1, gap: 7 },
+  islandCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  islandCardStars: { fontFamily: fontFamilies.bodyExtraBold, fontSize: 16, color: '#f5d27a' },
+  islandCardNote: { fontFamily: fontFamilies.bodyBold, fontSize: 12, color: '#cfe0d9' },
+  profilePill: {
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.34)',
+    borderWidth: 1,
+    borderColor: 'rgba(232,180,58,0.3)',
+  },
+  profilePillText: { fontFamily: fontFamilies.bodyBold, fontSize: 12, color: '#fdf5df' },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.42)', overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: '#e8b43a' },
+  reason: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 14, marginBottom: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.panelHeavy, borderWidth: 1, borderColor: 'rgba(232,180,58,0.3)' },
   reasonText: { flex: 1, color: colors.ink, fontSize: 14, textAlign: 'left', fontFamily: fontFamilies.bodyBold },
-  grid: { paddingHorizontal: 12, gap: 8 },
-  gridRow: { gap: 8 },
-  level: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#f6edd2' },
-  levelTris: { backgroundColor: '#ffe9cb' },
-  levelLocked: { backgroundColor: 'rgba(0,0,0,0.4)' },
-  levelPressed: { opacity: 0.8 },
+  grid: { paddingHorizontal: 14, gap: 10 },
+  gridRow: { gap: 10 },
+  level: {
+    flex: 1,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: '#f6edd2',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.6)',
+    borderBottomWidth: 4,
+    borderBottomColor: '#c4b183',
+  },
+  levelTris: { backgroundColor: '#ffe6be', borderColor: 'rgba(255,222,150,0.85)', borderBottomColor: '#c7934f' },
+  levelMastered: { borderWidth: 1.5, borderColor: '#e8b43a', borderBottomWidth: 4, borderBottomColor: '#b5841d' },
+  levelLocked: {
+    backgroundColor: 'rgba(8, 30, 24, 0.6)',
+    borderColor: 'rgba(140, 200, 180, 0.16)',
+    borderBottomWidth: 2,
+    borderBottomColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  levelPressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
   levelNumber: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  levelText: { fontSize: 16, color: colors.edge2, fontFamily: fontFamilies.title },
-  levelTextLocked: { color: 'rgba(255,255,255,0.8)' },
-  stars: { fontSize: 11, color: '#c48900', marginTop: 2, fontFamily: fontFamilies.title },
+  levelText: { fontSize: 18, color: colors.edge2, fontFamily: fontFamilies.title },
+  levelTextLocked: { fontSize: 15, color: 'rgba(255,255,255,0.62)' },
+  stars: { fontSize: 11, color: '#c48900', marginTop: 1, fontFamily: fontFamilies.title },
+  starsEmpty: { color: '#b8a882' },
   // Mappa illustrata con asset pittorici
   mapContent: { paddingTop: 4, paddingHorizontal: 10 },
   headerMist: { height: 22, position: 'relative', overflow: 'visible' },

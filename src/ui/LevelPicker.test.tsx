@@ -124,41 +124,30 @@ test('con le stelle ma senza aver completato l’isola indica l’ultimo livello
   expect(islandText('animals')).toContain('Vinci il livello 20 per aprire Animali');
 });
 
-test('il profilo scelto si applica ai livelli avviati', async () => {
-  const calls: [number, Profile][] = [];
-  await renderPicker((level, profile) => calls.push([level, profile]));
-  await visitIsland('prologue');
-  await press('profile-master');
-  await press('level-7');
-  await press('profile-easy');
-  await press('level-3');
-  expect(calls).toEqual([[7, 'master'], [3, 'easy']]);
-});
-
 describe('profilo: è l\'impostazione «Difficoltà»', () => {
-  const chipOn = () => (['easy', 'normal', 'medium', 'hard', 'expert', 'master'] as const).filter((p) => screen.getByTestId('profile-' + p).props.accessibilityState.selected);
+  test('nel dettaglio isola non c\'è più il selettore dei profili: si cambia dalle impostazioni', async () => {
+    await renderPicker();
+    await visitIsland('prologue');
+    for (const p of ['easy', 'normal', 'medium', 'hard', 'expert', 'master'] as const) {
+      expect(screen.queryByTestId('profile-' + p)).toBeNull();
+    }
+  });
 
-  test('parte dal profilo delle impostazioni (non sempre da Normale) e lo applica ai livelli', async () => {
+  test('usa il profilo delle impostazioni (non sempre Normale) e lo applica ai livelli', async () => {
     const calls: [number, Profile][] = [];
     await renderPicker((level, profile) => calls.push([level, profile]), newProgress(), 'it', { ...DEFAULT_SETTINGS, defaultProfile: 'expert' });
-    await visitIsland('prologue'); // i profili si vedono dentro un'isola
-    expect(chipOn()).toEqual(['expert']);
+    await visitIsland('prologue');
+    expect(texts()).toContain('Esperto');
     await press('level-2');
     expect(calls).toEqual([[2, 'expert']]);
   });
 
   test('di base è Normale', async () => {
-    await renderPicker();
+    const calls: [number, Profile][] = [];
+    await renderPicker((level, profile) => calls.push([level, profile]));
     await visitIsland('prologue');
-    expect(chipOn()).toEqual(['normal']);
-  });
-
-  test('scegliere un profilo qui lo salva nelle impostazioni, e vale anche alla riapertura', async () => {
-    const { store } = await renderPicker();
-    await visitIsland('prologue');
-    await press('profile-hard');
-    expect(chipOn()).toEqual(['hard']);
-    expect((await store.loadSettings()).defaultProfile).toBe('hard');
+    await press('level-3');
+    expect(calls).toEqual([[3, 'normal']]);
   });
 });
 
