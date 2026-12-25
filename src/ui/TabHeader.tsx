@@ -6,19 +6,23 @@ export type TabHeaderProps = {
   title: string;
   subtitle?: string | null;
   subtitleStyle?: StyleProp<TextStyle>;
+  left?: ReactNode;
   right?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Intestazione condivisa delle schede principali: titolo e sottotitolo a sinistra, badge o controlli a destra. */
-export function TabHeader({ title, subtitle, subtitleStyle, right, style }: TabHeaderProps) {
+/** Intestazione condivisa delle schede principali: eventuale azione a sinistra, titolo e sottotitolo, badge o controlli a destra. */
+export function TabHeader({ title, subtitle, subtitleStyle, left, right, style }: TabHeaderProps) {
   return (
     <View style={[tabHeaderStyles.header, style]}>
-      <View style={tabHeaderStyles.texts}>
-        <Text style={tabHeaderStyles.title} accessibilityRole="header">
-          {title}
-        </Text>
-        {subtitle ? <Text style={[tabHeaderStyles.subtitle, subtitleStyle]}>{subtitle}</Text> : null}
+      <View style={tabHeaderStyles.left}>
+        {left}
+        <View style={tabHeaderStyles.texts}>
+          <Text style={tabHeaderStyles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+            {title}
+          </Text>
+          {subtitle ? <Text style={[tabHeaderStyles.subtitle, subtitleStyle]}>{subtitle}</Text> : null}
+        </View>
       </View>
       {right}
     </View>
@@ -27,6 +31,7 @@ export function TabHeader({ title, subtitle, subtitleStyle, right, style }: TabH
 
 export const tabHeaderStyles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginBottom: 2 },
+  left: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, marginRight: 8 },
   texts: { flexShrink: 1 },
   title: {
     fontFamily: fontFamilies.title,

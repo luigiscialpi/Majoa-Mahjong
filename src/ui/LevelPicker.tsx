@@ -287,8 +287,24 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
       <View style={[styles.root, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
         <TabHeader
           style={styles.header}
-          title="Majoa Mahjong"
-          subtitle={isMapView ? t('islandMap') : null}
+          left={
+            !isMapView ? (
+              <Pressable
+                onPress={() => {
+                  setSelectedIslandId(null);
+                  setReason(null);
+                }}
+                style={({ pressed }) => [styles.backButton, pressed ? styles.levelPressed : null]}
+                accessibilityRole="button"
+                accessibilityLabel={t('backToIslands')}
+                testID="btn-back-islands"
+              >
+                <Text style={styles.backText}>‹</Text>
+              </Pressable>
+            ) : null
+          }
+          title={isMapView ? 'Majoa Mahjong' : selectedName}
+          subtitle={isMapView ? t('islandMap') : t('chooseLevel')}
           right={
             <View style={tabHeaderStyles.badge} accessibilityLabel={`${totalStars}`}>
               <Text style={styles.starsBadgeIcon}>★</Text>
@@ -300,20 +316,6 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
 
         {selectedIsland || selectedTris ? (
           <>
-            <Pressable
-              onPress={() => {
-                setSelectedIslandId(null);
-                setReason(null);
-              }}
-              style={styles.backButton}
-              accessibilityRole="button"
-              accessibilityLabel={t('backToIslands')}
-              testID="btn-back-islands"
-            >
-              <Text style={styles.backText}>‹ {t('backToIslands')}</Text>
-            </Pressable>
-            <Text style={styles.sectionTitle} accessibilityRole="header">{selectedName}</Text>
-            <Text style={styles.hint}>{t('chooseLevel')}</Text>
             <View style={styles.chips}>
               {PROFILES.map((p) => (
                 <Pressable key={p} onPress={() => void updateSetting('defaultProfile', p)} style={[styles.chip, p === profile ? styles.chipOn : null]} accessibilityRole="button" accessibilityState={{ selected: p === profile }} testID={'profile-' + p}>
@@ -512,11 +514,9 @@ const styles = StyleSheet.create({
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   header: { paddingHorizontal: 14 },
   starsBadgeIcon: { fontSize: 16, color: colors.accent },
-  sectionTitle: { fontSize: 24, color: colors.ink, textAlign: 'center', marginTop: 6, fontFamily: fontFamilies.title },
-  hint: { fontSize: 14, color: colors.inkSoft, textAlign: 'center', marginTop: 2, marginBottom: 8, fontFamily: fontFamilies.body },
-  backButton: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 16 },
-  backText: { color: colors.ink, fontSize: 15, fontFamily: fontFamilies.bodyBold },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 12, marginBottom: 8 },
+  backButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.34)', borderWidth: 1, borderColor: 'rgba(232,180,58,0.4)' },
+  backText: { color: '#fdf5df', fontSize: 28, lineHeight: 30, fontFamily: fontFamilies.bodyBold },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 12, marginTop: 10, marginBottom: 8 },
   chip: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.feltA, borderWidth: 1.5, borderColor: colors.accent },
   chipText: { fontSize: 14, color: colors.inkSoft, fontFamily: fontFamilies.bodyBold },
