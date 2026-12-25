@@ -30,6 +30,10 @@ type AudioPlayerLike = {
  */
 class ExpoAudioSoundService implements SoundService {
   private players = new Map<SoundKey, AudioPlayerLike>();
+  private audioModule: {
+    setAudioModeAsync?: (opts: unknown) => Promise<void>;
+    createAudioPlayer?: (asset: number) => AudioPlayerLike;
+  } | null = null;
   private soundEnabled = true;
   private hapticsEnabled = true;
   private volume = 1.0;
@@ -37,10 +41,11 @@ class ExpoAudioSoundService implements SoundService {
   private lastBoom = 0;
 
   constructor() {
-    this.initPool();
+    this.initAudioMode();
   }
 
-  private initPool() {
+  private initAudioMode() {
+    if (this.initialized) return;
     try {
       // Caricamento dinamico sicuro per ambienti headless/Jest dove i moduli nativi mancano
       const expoAudio = (() => {
@@ -50,34 +55,37 @@ class ExpoAudioSoundService implements SoundService {
           return null;
         }
       })();
-
+      this.audioModule = expoAudio;
       if (expoAudio?.setAudioModeAsync) {
         expoAudio.setAudioModeAsync({
           playsInSilentMode: true,
           interruptionMode: 'mixWithOthers',
         }).catch(() => {});
       }
-
-      if (expoAudio?.createAudioPlayer) {
-        for (const [key, asset] of Object.entries(SOUND_ASSETS) as [SoundKey, unknown][]) {
-          try {
-            const player = expoAudio.createAudioPlayer(asset as number);
-            player.volume = 1.0;
-            this.players.set(key, player);
-          } catch {
-            // Ignorato in ambienti senza supporto audio nativo
-          }
-        }
-        this.initialized = true;
-      }
+      this.initialized = true;
     } catch {
       // Ignorato se il modulo nativo non è caricato
     }
   }
 
+  // Lazy per suono: evita di allocare 24 ExoPlayer (72 thread OS) all'avvio prima che servano davvero.
+  private getOrCreatePlayer(key: SoundKey): AudioPlayerLike | null {
+    const existing = this.players.get(key);
+    if (existing) return existing;
+    if (!this.audioModule?.createAudioPlayer) return null;
+    try {
+      const player = this.audioModule.createAudioPlayer(SOUND_ASSETS[key] as number);
+      player.volume = this.volume;
+      this.players.set(key, player);
+      return player;
+    } catch {
+      return null;
+    }
+  }
+
   play(key: SoundKey): void {
     if (!this.soundEnabled) return;
-    const player = this.players.get(key);
+    const player = this.getOrCreatePlayer(key);
     if (!player) return;
 
     try {

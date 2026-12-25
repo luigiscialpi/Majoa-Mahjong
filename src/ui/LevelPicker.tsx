@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,6 +67,8 @@ function DottedPath({ fromLeft, toCenter }: { fromLeft: boolean; toCenter?: bool
 type DriftingCloudProps = {
   source: ImageSourcePropType;
   style: StyleProp<ViewStyle>;
+  /** Opacità applicata direttamente all'immagine (evita saveLayer per frame su Android). */
+  opacity?: number;
   /** Ampiezza della deriva orizzontale (dp). */
   driftX: number;
   /** Ampiezza del galleggiamento verticale (dp). */
@@ -77,108 +79,129 @@ type DriftingCloudProps = {
   phase?: 1 | -1;
   /** Specchia orizzontalmente la nuvola per variarne il profilo. */
   flip?: boolean;
+  /** Vero quando la Mappa è visibile: ferma il loop Reanimated quando si cambia scheda. */
+  active?: boolean;
 };
 
-/** Nuvola pittorica animata su thread UI (statica se il sistema richiede riduzione del movimento). */
-function DriftingCloud({ source, style, driftX, driftY = 0, duration, phase = 1, flip = false }: DriftingCloudProps) {
+/** Nuvola pittorica animata su thread UI (statica con riduzione movimento o quando la scheda non è attiva). */
+const DriftingCloud = memo(function DriftingCloud({ source, style, opacity = 1, driftX, driftY = 0, duration, phase = 1, flip = false, active = true }: DriftingCloudProps) {
   const reduced = useReducedMotion();
   const progress = useSharedValue(phase === 1 ? -1 : 1);
 
   useEffect(() => {
     if (reduced) {
+      cancelAnimation(progress);
       progress.value = 0;
+      return;
+    }
+    if (!active) {
+      cancelAnimation(progress);
       return;
     }
     progress.value = withRepeat(withTiming(phase === 1 ? 1 : -1, { duration, easing: Easing.inOut(Easing.sin) }), -1, true);
     return () => cancelAnimation(progress);
-  }, [duration, phase, progress, reduced]);
+  }, [active, duration, phase, progress, reduced]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: progress.value * driftX }, { translateY: progress.value * driftY }],
   }));
 
   return (
-    <Animated.View style={[style, animatedStyle]} pointerEvents="none">
-      <Image source={source} style={[styles.cloudImg, flip ? styles.cloudFlip : null]} resizeMode="contain" />
+    <Animated.View style={[style, animatedStyle]} pointerEvents="none" renderToHardwareTextureAndroid>
+      <Image source={source} style={[styles.cloudImg, { opacity }, flip ? styles.cloudFlip : null]} resizeMode="contain" />
     </Animated.View>
   );
-}
+});
 
 /** Strato posteriore di nuvole dietro all'isola chiusa per dare profondità e diffusione sul mare. */
-function CloudBack({ artSize }: { artSize: number }) {
+const CloudBack = memo(function CloudBack({ artSize, active }: { artSize: number; active: boolean }) {
   return (
     <View style={[styles.cloudLayer, { height: artSize + 24 }]} pointerEvents="none">
       <DriftingCloud
         source={MAP_ASSETS.cloudPuff}
-        style={[styles.cloudPos, { width: artSize * 1.15, height: artSize * 1.15 * 0.576, left: -artSize * 0.42, top: -artSize * 0.08, opacity: 0.66 }]}
+        style={[styles.cloudPos, { width: artSize * 1.15, height: artSize * 1.15 * 0.576, left: -artSize * 0.42, top: -artSize * 0.08 }]}
+        opacity={0.66}
         driftX={12}
         driftY={3}
         duration={9400}
         phase={1}
         flip
+        active={active}
       />
       <DriftingCloud
         source={MAP_ASSETS.cloudWide}
-        style={[styles.cloudPos, { width: artSize * 1.6, height: artSize * 1.6 * 0.364, right: -artSize * 0.48, top: artSize * 0.22, opacity: 0.64 }]}
+        style={[styles.cloudPos, { width: artSize * 1.6, height: artSize * 1.6 * 0.364, right: -artSize * 0.48, top: artSize * 0.22 }]}
+        opacity={0.64}
         driftX={16}
         driftY={2}
         duration={11200}
         phase={-1}
+        active={active}
       />
       <DriftingCloud
         source={MAP_ASSETS.cloudWide}
-        style={[styles.cloudPos, { width: artSize * 1.85, height: artSize * 1.85 * 0.364, left: -artSize * 0.42, bottom: -14, opacity: 0.78 }]}
+        style={[styles.cloudPos, { width: artSize * 1.85, height: artSize * 1.85 * 0.364, left: -artSize * 0.42, bottom: -14 }]}
+        opacity={0.78}
         driftX={10}
         driftY={2}
         duration={10600}
         phase={1}
         flip
+        active={active}
       />
     </View>
   );
-}
+});
 
 /** Banco di nuvole pittoriche avvolgenti davanti alle isole chiuse per evocare scoperta e mistero. */
-function CloudVeil({ artSize }: { artSize: number }) {
+const CloudVeil = memo(function CloudVeil({ artSize, active }: { artSize: number; active: boolean }) {
   return (
     <View style={[styles.cloudLayer, { height: artSize + 24 }]} pointerEvents="none">
       <DriftingCloud
         source={MAP_ASSETS.cloudWide}
-        style={[styles.cloudPos, { width: artSize * 1.64, height: artSize * 1.64 * 0.364, left: -artSize * 0.3, bottom: -18, opacity: 0.9 }]}
+        style={[styles.cloudPos, { width: artSize * 1.64, height: artSize * 1.64 * 0.364, left: -artSize * 0.3, bottom: -18 }]}
+        opacity={0.9}
         driftX={13}
         driftY={2}
         duration={8400}
         phase={-1}
+        active={active}
       />
       <DriftingCloud
         source={MAP_ASSETS.cloudPuff}
-        style={[styles.cloudPos, { width: artSize * 0.9, height: artSize * 0.9 * 0.576, left: -artSize * 0.36, bottom: artSize * 0.14, opacity: 0.78 }]}
+        style={[styles.cloudPos, { width: artSize * 0.9, height: artSize * 0.9 * 0.576, left: -artSize * 0.36, bottom: artSize * 0.14 }]}
+        opacity={0.78}
         driftX={11}
         driftY={3}
         duration={7600}
         phase={1}
+        active={active}
       />
       <DriftingCloud
         source={MAP_ASSETS.cloudPuff}
-        style={[styles.cloudPos, { width: artSize * 0.88, height: artSize * 0.88 * 0.576, right: -artSize * 0.34, bottom: artSize * 0.18, opacity: 0.74 }]}
+        style={[styles.cloudPos, { width: artSize * 0.88, height: artSize * 0.88 * 0.576, right: -artSize * 0.34, bottom: artSize * 0.18 }]}
+        opacity={0.74}
         driftX={12}
         driftY={3}
         duration={8900}
         phase={-1}
         flip
+        active={active}
       />
       <DriftingCloud
         source={MAP_ASSETS.cloudWide}
-        style={[styles.cloudPos, { width: artSize * 1.44, height: artSize * 1.44 * 0.364, left: -artSize * 0.22, top: artSize * 0.04, opacity: 0.38 }]}
+        style={[styles.cloudPos, { width: artSize * 1.44, height: artSize * 1.44 * 0.364, left: -artSize * 0.22, top: artSize * 0.04 }]}
+        opacity={0.38}
         driftX={18}
         driftY={2}
         duration={12200}
         phase={1}
         flip
+        active={active}
       />
     </View>
   );
-}
+});
 
 /** Medaglione dorato decorato con il numero centrato nel cerchio smeraldo (`(49.6%, 52.5%)` di `empty-locket.png`). */
 function IslandMedallion({ number }: { number: number }) {
@@ -255,13 +278,11 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
 
   const artSize = Math.min(ISLAND_ART_MAX, Math.max(164, Math.round(width * 0.51)));
   const isMapView = !selectedIsland && !selectedTris;
-
-  return (
-    <FeltBackground colorA={bgFeltA} colorB={bgFeltB} cyRatio={0.2} testID="level-picker-bg">
+  const showSeaBg = isMapView && !customBg;
+  const content = (
+    <>
       {/* Sfondo pittorico del mare smeraldo */}
-      {isMapView && !customBg ? (
-        <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" />
-      ) : null}
+      {showSeaBg ? <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" /> : null}
 
       <View style={[styles.root, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
         <TabHeader
@@ -353,8 +374,8 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
             removeClippedSubviews={false}
             ListHeaderComponent={
               <View style={styles.headerMist} pointerEvents="none">
-                <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} driftX={24} driftY={4} duration={6800} phase={1} />
-                <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} driftX={20} driftY={5} duration={6200} phase={-1} />
+                <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} opacity={0.56} driftX={24} driftY={4} duration={6800} phase={1} active={isFocused} />
+                <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} opacity={0.5} driftX={20} driftY={5} duration={6200} phase={-1} active={isFocused} />
               </View>
             }
             renderItem={({ item, index }) => {
@@ -382,7 +403,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                       testID={'island-' + item.island.id}
                     >
                       {/* Strato posteriore di nuvole per isole chiuse */}
-                      {!item.open ? <CloudBack artSize={artSize} /> : null}
+                      {!item.open ? <CloudBack artSize={artSize} active={isFocused} /> : null}
 
                       {/* Illustrazione dell'isola scontornata */}
                       <View style={[styles.artWrap, { width: artSize, height: artSize }]}>
@@ -394,7 +415,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                       </View>
 
                       {/* Banco di nuvole pittoriche + lucchetto d'oro per le isole chiuse */}
-                      {!item.open ? <CloudVeil artSize={artSize} /> : null}
+                      {!item.open ? <CloudVeil artSize={artSize} active={isFocused} /> : null}
                       {!item.open ? (
                         <View style={[styles.lockOverlay, { height: artSize }]} pointerEvents="none">
                           <Image source={MAP_ASSETS.lockGold} style={styles.lockImg} resizeMode="contain" />
@@ -458,7 +479,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                   </Pressable>
                 ) : (
                   <View style={styles.bottomClouds} pointerEvents="none">
-                    <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.bottomCloudImg} driftX={18} duration={13200} phase={-1} />
+                    <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.bottomCloudImg} opacity={0.55} driftX={18} duration={13200} phase={-1} active={isFocused} />
                   </View>
                 )}
               </View>
@@ -466,12 +487,28 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
           />
         )}
       </View>
+    </>
+  );
+
+  // Evita la rasterizzazione Skia e l'overdraw di FeltBackground quando seaBg copre tutto lo schermo.
+  if (showSeaBg) {
+    return (
+      <View style={styles.seaBgRoot} testID="level-picker-bg">
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <FeltBackground colorA={bgFeltA} colorB={bgFeltB} cyRatio={0.2} testID="level-picker-bg">
+      {content}
     </FeltBackground>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
+  seaBgRoot: { flex: 1, backgroundColor: '#0b2d24' },
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   header: { paddingHorizontal: 14 },
   starsBadgeIcon: { fontSize: 16, color: colors.accent },
@@ -499,8 +536,8 @@ const styles = StyleSheet.create({
   // Mappa illustrata con asset pittorici
   mapContent: { paddingTop: 4, paddingHorizontal: 10 },
   headerMist: { height: 22, position: 'relative', overflow: 'visible' },
-  mistTopLeft: { position: 'absolute', width: 250, height: 91, left: -74, top: 0, opacity: 0.56 },
-  mistTopRight: { position: 'absolute', width: 175, height: 101, right: -46, top: 0, opacity: 0.5 },
+  mistTopLeft: { position: 'absolute', width: 250, height: 91, left: -74, top: 0 },
+  mistTopRight: { position: 'absolute', width: 175, height: 101, right: -46, top: 0 },
   mapStep: { width: '100%' },
   mapRow: { flexDirection: 'row', width: '100%' },
   mapRowLeft: { justifyContent: 'flex-start', paddingLeft: 2 },
@@ -585,5 +622,5 @@ const styles = StyleSheet.create({
   },
   footerWrap: { alignItems: 'center', marginTop: 0 },
   bottomClouds: { height: 64, width: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
-  bottomCloudImg: { width: '120%', height: 110, opacity: 0.55 },
+  bottomCloudImg: { width: '120%', height: 110 },
 });

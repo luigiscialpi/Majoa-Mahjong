@@ -27,6 +27,21 @@ export function useSaves(): Saves {
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; store: SaveStore; home: Home };
 
+function sameHome(a: Home, b: Home): boolean {
+  if (a.progress.ok !== b.progress.ok || a.resume.kind !== b.resume.kind) return false;
+  if (a.progress.ok && b.progress.ok && JSON.stringify(a.progress.value) !== JSON.stringify(b.progress.value)) return false;
+  if (!a.progress.ok && !b.progress.ok && a.progress.error.kind !== b.progress.error.kind) return false;
+  if (a.resume.kind === 'ready' && b.resume.kind === 'ready') {
+    const ai = a.resume.info;
+    const bi = b.resume.info;
+    return ai.levelId === bi.levelId && ai.profile === bi.profile && ai.seconds === bi.seconds && ai.remaining === bi.remaining && a.resume.saved.events.length === b.resume.saved.events.length;
+  }
+  if (a.resume.kind === 'broken' && b.resume.kind === 'broken') {
+    return a.resume.error.kind === b.resume.error.kind && a.resume.saved?.levelId === b.resume.saved?.levelId;
+  }
+  return true;
+}
+
 /**
  * Apre l'archivio e legge progressi e partita in corso prima di mostrare le schermate: durante il caricamento una
  * schermata d'attesa, se l'archivio non si apre un messaggio con «Riprova».
@@ -58,7 +73,8 @@ export function SaveProvider({ open, children }: { open: () => Promise<SaveStore
     const store = storeRef.current;
     if (!store) return;
     const home = await loadHome(store, campaignSignatures);
-    setState((s) => (s.kind === 'ready' ? { ...s, home } : s));
+    // Non notificare tutte le schede montate (Mappa, Giochi, Album) se progressi e partita salvata non sono cambiati.
+    setState((s) => (s.kind === 'ready' && sameHome(s.home, home) ? s : s.kind === 'ready' ? { ...s, home } : s));
   }, []);
   const setProgress = useCallback((progress: Progress) => setState((s) => (s.kind === 'ready' ? { ...s, home: { ...s.home, progress: { ok: true, value: progress } } } : s)), []);
   const value = useMemo(() => (state.kind === 'ready' ? { store: state.store, home: state.home, reload, setProgress } : null), [state, reload, setProgress]);

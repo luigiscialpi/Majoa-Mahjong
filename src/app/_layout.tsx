@@ -22,7 +22,7 @@ export default function RootLayout() {
       <SettingsProvider open={openAppSettingsStore}>
         <LanguageProvider initial="it">
           <SaveProvider open={openAppStore}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.feltB }, animation: 'fade', animationDuration: 220 }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.feltB }, animation: 'fade' }} />
           </SaveProvider>
         </LanguageProvider>
       </SettingsProvider>

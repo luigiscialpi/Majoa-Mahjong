@@ -1,5 +1,4 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../../infrastructure/i18n';
 import { AppIcon, type AppIconName } from '../../ui/AppIcon';
@@ -31,7 +30,8 @@ export default function TabsLayout() {
         animation: 'fade',
         transitionSpec: {
           animation: 'timing',
-          config: { duration: 180, easing: Easing.out(Easing.cubic) },
+          // Mantiene la stessa curva di default di Animated.timing, riducendo solo la durata (default 500 ms).
+          config: { duration: 220 },
         },
         tabBarActiveTintColor: TAB_ACTIVE,
         tabBarInactiveTintColor: TAB_INACTIVE,

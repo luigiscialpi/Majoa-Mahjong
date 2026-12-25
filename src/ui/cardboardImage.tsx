@@ -14,6 +14,8 @@ export type CardboardSpec = {
 
 /** Una sola immagine per misura e colori, non un canvas Skia per riquadro (`docs/rendering.md`). */
 const cache = new Map<string, Promise<string | null>>();
+/** Copia sincrona degli URI già pronti: evita un render extra con effetto quando più carte riusano lo stesso gradiente. */
+const resolvedCache = new Map<string, string>();
 const round = (n: number) => Math.round(n * 100) / 100;
 export const cardboardKey = (s: CardboardSpec) => [round(s.width), round(s.height), s.radius, s.from, s.to, s.angle].join('|');
 
@@ -23,6 +25,8 @@ export const cardboardKey = (s: CardboardSpec) => [round(s.width), round(s.heigh
  */
 export function loadCardboardUri(spec: CardboardSpec): Promise<string | null> {
   const key = cardboardKey(spec);
+  const ready = resolvedCache.get(key);
+  if (ready) return Promise.resolve(ready);
   let loading = cache.get(key);
   if (!loading) {
     loading = (async () => {
@@ -41,7 +45,9 @@ export function loadCardboardUri(spec: CardboardSpec): Promise<string | null> {
           console.warn(`[cardboard] drawAsImage non ha dato l'immagine (${key})`);
           return null;
         }
-        return `data:image/png;base64,${image.encodeToBase64(ImageFormat.PNG, 100)}`;
+        const uri = `data:image/png;base64,${image.encodeToBase64(ImageFormat.PNG, 100)}`;
+        resolvedCache.set(key, uri);
+        return uri;
       } catch (error) {
         console.warn(`[cardboard] disegno fallito (${key}): ${error instanceof Error ? error.message : String(error)}`);
         return null;
@@ -61,11 +67,12 @@ export function loadCardboardUri(spec: CardboardSpec): Promise<string | null> {
  */
 export function useCardboardUri(spec: CardboardSpec, enabled = true): string | null {
   const key = cardboardKey(spec);
-  const [loaded, setLoaded] = useState<{ key: string; uri: string | null } | null>(null);
+  const cached = enabled ? (resolvedCache.get(key) ?? null) : null;
+  const [loaded, setLoaded] = useState<{ key: string; uri: string | null } | null>(cached ? { key, uri: cached } : null);
   const { width, height, radius, from, to, angle } = spec;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || resolvedCache.has(key)) return;
     let cancelled = false;
     void loadCardboardUri({ width, height, radius, from, to, angle }).then((uri) => {
       if (!cancelled) setLoaded({ key, uri });
@@ -75,5 +82,7 @@ export function useCardboardUri(spec: CardboardSpec, enabled = true): string | n
     };
   }, [enabled, key, width, height, radius, from, to, angle]);
 
-  return enabled && loaded?.key === key ? loaded.uri : null;
+  if (!enabled) return null;
+  if (cached) return cached;
+  return loaded?.key === key ? loaded.uri : null;
 }

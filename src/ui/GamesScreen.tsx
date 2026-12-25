@@ -6,7 +6,7 @@ import { PUZZLE_COST, PUZZLE_DIFFICULTIES, PUZZLE_IDS, puzzleKey, type PuzzleDif
 import { getSoundService } from '../infrastructure/audio/soundService';
 import { useTranslation } from '../infrastructure/i18n';
 import { FeltBackground } from './FeltBackground';
-import { MAP_ASSETS, MAP_SEA_COLOR } from './islandArt';
+import { MAP_ASSETS } from './islandArt';
 import { PuzzleEmblem } from './PuzzleEmblem';
 import { TabHeader, tabHeaderStyles } from './TabHeader';
 import { useTabBarPadding } from './TabScreen';
@@ -77,7 +77,7 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
   };
 
   return (
-    <FeltBackground colorA={MAP_SEA_COLOR} colorB="#0b2d24" cyRatio={0.2} testID="games-bg">
+    <View style={styles.root} testID="games-bg">
       <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" />
       <View style={styles.scrim} pointerEvents="none" />
 
@@ -164,11 +164,12 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
           );
         })}
       </ScrollView>
-    </FeltBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#0b2d24' },
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6, 26, 21, 0.58)' },
   content: { paddingHorizontal: 14, gap: 12 },
