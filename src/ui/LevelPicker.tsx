@@ -9,21 +9,18 @@ import { PROFILE_KEYS, displayLevelNumber, islandName, starsText } from './forma
 import { isTrisRoomOpen, islandStatus, levelStatus } from './levelStatus';
 import { opensWithSpecialLevel } from './teaser';
 import { FeltBackground } from './FeltBackground';
+import { TabHeader, tabHeaderStyles } from './TabHeader';
 import { useTabBarPadding } from './TabScreen';
 import { MAP_ASSETS, MAP_SEA_COLOR, islandArtFor } from './islandArt';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
-import { useTranslation, type Language } from '../infrastructure/i18n';
+import { useTranslation } from '../infrastructure/i18n';
 import { useSettings } from './SettingsProvider';
 import { BG_PALETTE_COLORS } from '../infrastructure/content/appearancePalettes';
 import { AppIcon } from './AppIcon';
 
 /** Quanto resta visibile il motivo di un lucchetto. */
 export const REASON_MS = 4000;
-
-const LANGS: readonly Language[] = ['it', 'en', 'fr'];
-const LANG_LABELS: Record<Language, string> = { it: 'IT', en: 'EN', fr: 'FR' };
-const LANG_NAMES: Record<Language, string> = { it: 'Italiano', en: 'English', fr: 'Français' };
 
 const ISLAND_ART_MAX = 200;
 const PATH_DOTS = 5;
@@ -214,7 +211,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
   const { width } = useWindowDimensions();
   const [selectedIslandId, setSelectedIslandId] = useState<string | null>(null);
   const [reason, setReason] = useState<{ text: string } | null>(null);
-  const { t, lang, setLang } = useTranslation();
+  const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
 
   useEffect(() => {
@@ -266,34 +263,18 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
         <Image source={MAP_ASSETS.seaBg} style={styles.seaBg} resizeMode="cover" />
       ) : null}
 
-      <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom }]}>
-        {/* Header compatto: lingue a sinistra, titolo al centro, stelle totali a destra */}
-        <View style={styles.topRow}>
-          <View style={styles.langRow}>
-            {LANGS.map((l) => (
-              <Pressable
-                key={l}
-                onPress={() => setLang(l)}
-                style={[styles.langChip, l === lang ? styles.langChipOn : null]}
-                accessibilityRole="button"
-                accessibilityLabel={LANG_NAMES[l]}
-                accessibilityState={{ selected: l === lang }}
-                testID={'lang-' + l}
-              >
-                <Text style={[styles.langText, l === lang ? styles.langTextOn : null]}>{LANG_LABELS[l]}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.starsBadge} accessibilityLabel={`${totalStars}`}>
-            <Text style={styles.starsBadgeIcon}>★</Text>
-            <Text style={styles.starsBadgeText}>{totalStars}</Text>
-          </View>
-        </View>
-
-        <Text style={styles.title} accessibilityRole="header">
-          Majoa Mahjong
-        </Text>
-        {isMapView ? <Text style={styles.subtitle}>{t('islandMap')}</Text> : null}
+      <View style={[styles.root, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
+        <TabHeader
+          style={styles.header}
+          title="Majoa Mahjong"
+          subtitle={isMapView ? t('islandMap') : null}
+          right={
+            <View style={tabHeaderStyles.badge} accessibilityLabel={`${totalStars}`}>
+              <Text style={styles.starsBadgeIcon}>★</Text>
+              <Text style={tabHeaderStyles.badgeText}>{totalStars}</Text>
+            </View>
+          }
+        />
         {top}
 
         {selectedIsland || selectedTris ? (
@@ -492,17 +473,8 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 2 },
-  langRow: { flexDirection: 'row', gap: 6 },
-  langChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.34)', minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' },
-  langChipOn: { backgroundColor: colors.accent, borderWidth: 1.5, borderColor: '#ffe9a8' },
-  langText: { fontSize: 12, color: colors.inkSoft, fontFamily: fontFamilies.bodyBold },
-  langTextOn: { color: colors.btnInk },
-  starsBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.42)', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(232,180,58,0.65)' },
+  header: { paddingHorizontal: 14 },
   starsBadgeIcon: { fontSize: 16, color: colors.accent },
-  starsBadgeText: { fontSize: 16, color: colors.ink, fontFamily: fontFamilies.bodyExtraBold },
-  title: { fontSize: 31, color: '#fdf5df', textAlign: 'center', fontFamily: fontFamilies.title, letterSpacing: 0.4, marginTop: -4, textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 },
-  subtitle: { fontSize: 13, color: '#e6f1eb', textAlign: 'center', fontFamily: fontFamilies.bodyBold, marginBottom: 4, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   sectionTitle: { fontSize: 24, color: colors.ink, textAlign: 'center', marginTop: 6, fontFamily: fontFamilies.title },
   hint: { fontSize: 14, color: colors.inkSoft, textAlign: 'center', marginTop: 2, marginBottom: 8, fontFamily: fontFamilies.body },
   backButton: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 16 },

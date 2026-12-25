@@ -262,7 +262,7 @@ describe('progressi e accessibilità', () => {
 
   test('i controlli principali rispettano 48 dp', async () => {
     await renderPicker();
-    for (const id of ['prova-row', 'lang-it']) {
+    for (const id of ['prova-row']) {
       const node = screen.queryByTestId(id);
       if (node) {
         const style = StyleSheet.flatten(node.props.style);
@@ -272,14 +272,17 @@ describe('progressi e accessibilità', () => {
   });
 });
 
-describe('cambio lingua al volo', () => {
-  test('la mappa e i suoi controlli seguono la lingua selezionata', async () => {
+describe('controlli rimossi dalla mappa', () => {
+  test('la mappa non ha più il selettore della lingua: si cambia dalle impostazioni', async () => {
+    await renderPicker();
+    for (const l of ['it', 'en', 'fr']) {
+      expect(screen.queryByTestId('lang-' + l)).toBeNull();
+    }
+  });
+
+  test('la mappa mostra il testo nella lingua attiva', async () => {
     await renderPicker(() => {}, newProgress(), 'en');
     expect(texts()).toContain('Island map');
-    await press('lang-fr');
-    expect(texts()).toContain('Carte des îles');
-    await press('lang-it');
-    expect(texts()).toContain('Mappa delle isole');
   });
 
   test('la mappa non ha più l\'ingranaggio: le impostazioni sono una scheda della barra in basso', async () => {

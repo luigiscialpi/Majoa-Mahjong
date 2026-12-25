@@ -8,6 +8,7 @@ import { useTranslation } from '../infrastructure/i18n';
 import { FeltBackground } from './FeltBackground';
 import { MAP_ASSETS, MAP_SEA_COLOR } from './islandArt';
 import { PuzzleEmblem } from './PuzzleEmblem';
+import { TabHeader, tabHeaderStyles } from './TabHeader';
 import { useTabBarPadding } from './TabScreen';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
@@ -84,15 +85,16 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 10, paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title} accessibilityRole="header">{t('tabGames')}</Text>
-            <Text style={styles.progressText}>{`★ ${totalStars} / ${maxTotalStars}`}</Text>
-          </View>
-          <View style={styles.coinsBadge}>
-            <Text style={styles.coins} testID="games-coins">{`✨ ${progress.coins}`}</Text>
-          </View>
-        </View>
+        <TabHeader
+          title={t('tabGames')}
+          subtitle={`★ ${totalStars} / ${maxTotalStars}`}
+          subtitleStyle={styles.progressText}
+          right={
+            <View style={tabHeaderStyles.badge}>
+              <Text style={tabHeaderStyles.badgeText} testID="games-coins">{`✨ ${progress.coins}`}</Text>
+            </View>
+          }
+        />
 
         <View style={[styles.subBox, blocked ? styles.subBoxBlocked : null]}>
           <Text style={[styles.sub, blocked ? styles.subBlocked : null]} accessibilityLiveRegion="polite" testID="games-sub">
@@ -170,30 +172,7 @@ const styles = StyleSheet.create({
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6, 26, 21, 0.58)' },
   content: { paddingHorizontal: 14, gap: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginBottom: 2 },
-  title: {
-    fontFamily: fontFamilies.title,
-    fontSize: 30,
-    color: '#fdf5df',
-    textShadowColor: 'rgba(0,0,0,0.55)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-  },
-  progressText: {
-    fontFamily: fontFamilies.bodyBold,
-    fontSize: 13,
-    color: '#f5d27a',
-    marginTop: -2,
-  },
-  coinsBadge: {
-    backgroundColor: 'rgba(0,0,0,0.44)',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: 'rgba(232,180,58,0.65)',
-  },
-  coins: { fontFamily: fontFamilies.bodyExtraBold, fontSize: 16, color: '#fdf5df' },
+  progressText: { color: '#f5d27a', textShadowRadius: 0 },
   subBox: {
     backgroundColor: 'rgba(8, 30, 24, 0.62)',
     borderRadius: 14,
