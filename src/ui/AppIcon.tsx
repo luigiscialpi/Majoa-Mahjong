@@ -1,4 +1,4 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { BlurStyle, FillType, ImageFormat, PaintStyle, Skia, StrokeCap, StrokeJoin } from '@shopify/react-native-skia';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
@@ -6,9 +6,30 @@ import { fontFamilies } from './theme/typography';
 export type AppIconName = 'help' | 'shuffle' | 'undo' | 'lock' | 'settings' | 'tab-map' | 'tab-games' | 'tab-album' | 'tab-settings';
 
 type DrawnIconName = Exclude<AppIconName, 'help' | 'lock'>;
+type TabIconName = 'tab-map' | 'tab-games' | 'tab-album' | 'tab-settings';
 
 const TAB_ICON_PATHS = new Set<DrawnIconName>(['tab-map', 'tab-games', 'tab-album', 'tab-settings']);
 const GLOW_PAD = 6;
+
+/** Icone della barra di navigazione pre-generate con `node tools/generate-ui-icons.js` (zero Skia a runtime). */
+const STATIC_TAB_ICONS: Readonly<Record<TabIconName, { active: ImageSourcePropType; inactive: ImageSourcePropType }>> = {
+  'tab-map': {
+    active: require('../../assets/icons/tab-map-active.png') as ImageSourcePropType,
+    inactive: require('../../assets/icons/tab-map.png') as ImageSourcePropType,
+  },
+  'tab-games': {
+    active: require('../../assets/icons/tab-games-active.png') as ImageSourcePropType,
+    inactive: require('../../assets/icons/tab-games.png') as ImageSourcePropType,
+  },
+  'tab-album': {
+    active: require('../../assets/icons/tab-album-active.png') as ImageSourcePropType,
+    inactive: require('../../assets/icons/tab-album.png') as ImageSourcePropType,
+  },
+  'tab-settings': {
+    active: require('../../assets/icons/tab-settings-active.png') as ImageSourcePropType,
+    inactive: require('../../assets/icons/tab-settings.png') as ImageSourcePropType,
+  },
+};
 
 const ICON_PATHS: Record<DrawnIconName, ReturnType<typeof Skia.Path.MakeFromSVGString>> = {
   undo: Skia.Path.MakeFromSVGString('M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H13'),
@@ -97,6 +118,20 @@ export function AppIcon({ name, size = 24, color = colors.ink, glow = false }: {
         <View style={[styles.lockBody, { width: size * 0.78, height: size * 0.52, borderColor: color }]} />
       </View>
     );
+  }
+
+  if (name === 'tab-map' || name === 'tab-games' || name === 'tab-album' || name === 'tab-settings') {
+    const isDefaultActive = glow && color.toLowerCase() === '#f6cf63';
+    const isDefaultInactive = !glow && color.toLowerCase() === '#8da8a0';
+    if (isDefaultActive || isDefaultInactive) {
+      const drawSize = isDefaultActive ? size + GLOW_PAD * 2 : size;
+      const source = isDefaultActive ? STATIC_TAB_ICONS[name].active : STATIC_TAB_ICONS[name].inactive;
+      return (
+        <View style={[styles.box, { width: size, height: size }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Image source={source} style={{ width: drawSize, height: drawSize, margin: isDefaultActive ? -GLOW_PAD : 0 }} resizeMode="contain" />
+        </View>
+      );
+    }
   }
 
   const uri = getIconUri(name, size, color, glow);

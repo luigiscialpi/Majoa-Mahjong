@@ -5,7 +5,7 @@ import type { ImageSourcePropType } from 'react-native';
  * Le isole sono PNG scontornati 512×512 su sfondo trasparente; le isole generate (8+) riusano ciclicamente quelle tematiche.
  */
 export const MAP_ASSETS = {
-  seaBg: require('../../assets/map/sea-bg.png') as ImageSourcePropType,
+  seaBg: require('../../assets/map/sea-bg.webp') as ImageSourcePropType,
   cloudWide: require('../../assets/map/cloud-wide.png') as ImageSourcePropType,
   cloudPuff: require('../../assets/map/cloud-puff.png') as ImageSourcePropType,
   ribbon: require('../../assets/map/ribbon.png') as ImageSourcePropType,
