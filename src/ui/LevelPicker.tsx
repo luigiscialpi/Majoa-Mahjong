@@ -21,6 +21,7 @@ import { AppIcon } from './AppIcon';
 
 /** Quanto resta visibile il motivo di un lucchetto. */
 export const REASON_MS = 4000;
+export const ISLAND_VIEW_TRANSITION_MS = 220;
 
 const ISLAND_ART_MAX = 200;
 const PATH_DOTS = 5;
@@ -236,6 +237,23 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
   const [reason, setReason] = useState<{ text: string } | null>(null);
   const { t } = useTranslation();
   const { settings } = useSettings();
+  const reduced = useReducedMotion();
+  const islandViewProgress = useSharedValue(1);
+  const islandViewAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: 0.72 + islandViewProgress.value * 0.28,
+  }));
+
+  useEffect(() => {
+    if (reduced) {
+      islandViewProgress.value = 1;
+      return;
+    }
+    islandViewProgress.value = 0;
+    islandViewProgress.value = withTiming(1, {
+      duration: ISLAND_VIEW_TRANSITION_MS,
+      easing: Easing.inOut(Easing.sin),
+    });
+  }, [islandViewProgress, reduced, selectedIslandId]);
 
   useEffect(() => {
     onIslandViewChange?.(selectedIslandId !== null);
@@ -318,9 +336,9 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
           }
         />
         {top}
-
-        {selectedIsland || selectedTris ? (
-          <>
+        <Animated.View testID="island-view-transition" style={[styles.islandViewTransition, islandViewAnimatedStyle]}>
+          {selectedIsland || selectedTris ? (
+            <>
             <View style={styles.islandCard}>
               <Image
                 source={islandArtFor(selectedIsland ? selectedIsland.id : 'tris', selectedIsland ? selectedIndex : 99)}
@@ -392,21 +410,21 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
               }}
             />
           </>
-        ) : (
-          <FlatList
-            testID="island-map-list"
-            data={mapRows}
-            keyExtractor={(row) => row.island.id}
-            contentContainerStyle={[styles.mapContent, { paddingBottom: bottomPad }]}
-            showsVerticalScrollIndicator={false}
-            removeClippedSubviews={false}
-            ListHeaderComponent={
-              <View style={styles.headerMist} pointerEvents="none">
-                <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} opacity={0.56} driftX={24} driftY={4} duration={6800} phase={1} active={isFocused} />
-                <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} opacity={0.5} driftX={20} driftY={5} duration={6200} phase={-1} active={isFocused} />
-              </View>
-            }
-            renderItem={({ item, index }) => {
+          ) : (
+            <FlatList
+              testID="island-map-list"
+              data={mapRows}
+              keyExtractor={(row) => row.island.id}
+              contentContainerStyle={[styles.mapContent, { paddingBottom: bottomPad }]}
+              showsVerticalScrollIndicator={false}
+              removeClippedSubviews={false}
+              ListHeaderComponent={
+                <View style={styles.headerMist} pointerEvents="none">
+                  <DriftingCloud source={MAP_ASSETS.cloudWide} style={styles.mistTopLeft} opacity={0.56} driftX={24} driftY={4} duration={6800} phase={1} active={isFocused} />
+                  <DriftingCloud source={MAP_ASSETS.cloudPuff} style={styles.mistTopRight} opacity={0.5} driftX={20} driftY={5} duration={6200} phase={-1} active={isFocused} />
+                </View>
+              }
+              renderItem={({ item, index }) => {
               const stars = islandStars(progress, item.island);
               const maxStars = item.island.levelIds.length * 3;
               const completed = item.open && maxStars > 0 && stars >= maxStars;
@@ -513,7 +531,8 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
               </View>
             }
           />
-        )}
+          )}
+        </Animated.View>
       </View>
     </>
   );
@@ -536,6 +555,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
+  islandViewTransition: { flex: 1 },
   seaBgRoot: { flex: 1, backgroundColor: '#0b2d24' },
   seaBg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' },
   detailScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6, 26, 21, 0.56)' },

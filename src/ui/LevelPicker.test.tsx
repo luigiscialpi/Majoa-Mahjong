@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
 import { newProgress, type IslandInfo, type Progress } from '../domain/progress';
 import { legacyIslands, trisLevelIds } from '../infrastructure/content/legacyIslands';
 import { createMemorySettingsStore } from '../application/settingsStore';
-import { LevelPicker, REASON_MS } from './LevelPicker';
+import { ISLAND_VIEW_TRANSITION_MS, LevelPicker, REASON_MS } from './LevelPicker';
 import { SettingsProvider } from './SettingsProvider';
 import { LanguageProvider, locale, type Language } from '../infrastructure/i18n';
 
@@ -98,6 +98,17 @@ test('la mappa mostra le isole disponibili e apre i livelli dell’isola scelta'
   await pressLevel(1);
   expect(calls).toEqual([[1, 'normal']]);
   expect(screen.getByTestId('btn-back-islands')).toBeTruthy();
+});
+
+test('la mappa e il dettaglio dell’isola hanno una transizione in dissolvenza', async () => {
+  await renderPicker();
+  expect(screen.getByTestId('island-view-transition')).toBeTruthy();
+  expect(ISLAND_VIEW_TRANSITION_MS).toBe(220);
+  await press('island-prologue');
+  expect(screen.getByTestId('island-view-transition')).toBeTruthy();
+  expect(screen.getByTestId('island-level-grid')).toBeTruthy();
+  await press('btn-back-islands');
+  expect(screen.getByTestId('island-map-list')).toBeTruthy();
 });
 
 test('la mappa con progressione mostra solo isole aperte e la prossima chiusa', async () => {
