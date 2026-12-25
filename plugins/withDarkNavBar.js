@@ -20,6 +20,12 @@ module.exports = function withDarkNavBar(config) {
       value: 'false',
       targetApi: '27',
     });
+    cfg.modResults = AndroidConfig.Styles.assignStylesValue(cfg.modResults, {
+      add: true,
+      parent: AndroidConfig.Styles.getAppThemeGroup(),
+      name: 'android:windowBackground',
+      value: '#134536',
+    });
     return cfg;
   });
 };

@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
+import { Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../../infrastructure/i18n';
 import { AppIcon, type AppIconName } from '../../ui/AppIcon';
@@ -26,6 +27,12 @@ export default function TabsLayout() {
       backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
+        lazy: false,
+        animation: 'fade',
+        transitionSpec: {
+          animation: 'timing',
+          config: { duration: 180, easing: Easing.out(Easing.cubic) },
+        },
         tabBarActiveTintColor: TAB_ACTIVE,
         tabBarInactiveTintColor: TAB_INACTIVE,
         tabBarLabelStyle: { fontFamily: fontFamilies.bodyBold, fontSize: 12, marginTop: 2 },

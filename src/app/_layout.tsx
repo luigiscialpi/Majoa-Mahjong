@@ -6,6 +6,7 @@ import { openAppSettingsStore } from '../infrastructure/storage/sqliteSettingsSt
 import { SaveProvider } from '../ui/SaveProvider';
 import { SettingsProvider } from '../ui/SettingsProvider';
 import { FONT_MAP } from '../ui/theme/typography';
+import { colors } from '../ui/theme/colors';
 import { LanguageProvider } from '../infrastructure/i18n';
 
 export default function RootLayout() {
@@ -17,11 +18,11 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.feltB }}>
       <SettingsProvider open={openAppSettingsStore}>
         <LanguageProvider initial="it">
           <SaveProvider open={openAppStore}>
-            <Stack screenOptions={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.feltB }, animation: 'fade', animationDuration: 220 }} />
           </SaveProvider>
         </LanguageProvider>
       </SettingsProvider>
