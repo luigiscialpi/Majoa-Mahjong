@@ -290,5 +290,15 @@ Da fare: Unisci i puntini non è ancora stato provato sul telefono. Le forme e l
 Differenze note dall'originale: l'area toccabile dei puntini è allargata fino a metà dello spazio tra i due più vicini; i numeri usano il `serif` di sistema (su Android non c'è Georgia).
 Atteso: linee centrate sui puntini, figura finale dentro il quadrato, disegno non tagliato. Automatizzabile: sì (`resource-id` `dots-dot-N` con N da 0: toccandoli in ordine si vince; `dots-board`, `dots-progress`, `dots-hint`, `dots-back`, `dots-coins`, `dots-note`, `dots-win`).
 
+### P29. Navigazione
+Da fare: nessuno di questi passi è ancora stato provato sul telefono. I test coprono le regole (`GameScreen.test.tsx`, `playRoute.test.tsx`, `DotsScreen.test.tsx`), non il gesto di sistema né le transizioni.
+1. In partita tocca ⚙️: si aprono le Impostazioni con la freccia ‹ e senza la barra in basso. Con ‹ o con Indietro si torna alla stessa partita, con le stesse tessere; il tempo trascorso nelle Impostazioni non conta.
+2. Tornato in partita, Indietro porta alla Mappa; l'app non chiede se chiuderla finché non si è sulla Mappa e si preme Indietro di nuovo.
+3. Vinci un livello che non è l'ultimo dell'isola: sopra «Rigioca» e «Livelli» c'è «Livello N ▶», che avvia il livello dopo con il profilo delle Impostazioni; Indietro dalla nuova partita torna alla Mappa. All'ultimo livello di un'isola il pulsante non c'è.
+4. In un rompicapo, prima di ogni mossa, ‹ e Indietro escono subito e la ✨ torna.
+5. Dopo una mossa, ‹, Indietro e il gesto dal bordo mostrano «Uscire dal rompicapo?»: «Resta» (o Indietro) torna alla partita com'era, «Esci» esce senza rendere la ✨. Da guardare soprattutto in Collega le coppie, trascinando vicino al bordo dello schermo.
+6. Dopo la vittoria di un rompicapo si esce senza domande.
+Atteso: nessuna seconda barra in basso e nessuna partita doppia. Automatizzabile: sì (`btn-game-settings`, `btn-settings-back`, `btn-next`, `<rompicapo>-leave`, `<rompicapo>-leave-stay`, `<rompicapo>-leave-confirm`; Indietro con `adb shell input keyevent 4`).
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.

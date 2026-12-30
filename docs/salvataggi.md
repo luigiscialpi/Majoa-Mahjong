@@ -15,7 +15,7 @@ Il giocatore non salva mai: l'app conserva da sola due dati distinti. I **progre
 | Momento | Cosa succede | Cosa vede il giocatore |
 |---|---|---|
 | Dopo ogni mossa, aiuto, annulla o rimescolo | La partita si salva | Niente: nessun indicatore, nessun pulsante «Salva» |
-| L'app va in secondo piano | La partita si salva e il tempo si ferma | Niente; al ritorno il tempo riparte da dove era |
+| L'app va in secondo piano, o le Impostazioni coprono la partita | La partita si salva e il tempo si ferma | Niente; al ritorno il tempo riparte da dove era |
 | Uscita dalla partita | Nessuna conferma: la partita resta salvata | La home, con la scheda «Continua» |
 | Home con una partita salvata | In cima, la scheda «Continua» | Livello, profilo, tempo trascorso (`m:ss`) e tessere rimaste; un tocco riprende |
 | Avvio di un'altra partita con una salvata | Conferma che spiega cosa si perde | «La partita del livello 20 (Normale, 4:12) andrà persa». Pulsanti «Continua quella» (predefinito) e «Sostituisci» |
@@ -24,7 +24,7 @@ Il giocatore non salva mai: l'app conserva da sola due dati distinti. I **progre
 | Partita salvata illeggibile | I progressi restano intatti | Messaggio chiaro e «Ricomincia» (sezione «Stati ed errori») |
 | «Cancella tutta la progressione» (quando esisterà la schermata Impostazioni) | Conferma che elenca cosa si perde; poi progressi ai valori predefiniti e partita cancellata, in una transazione | La sessione resta utilizzabile subito dopo |
 
-Il tempo corre solo mentre si gioca: `tick` si chiama solo con l'app in primo piano. Oggi l'intervallo di `GameScreen` non guarda lo stato dell'app (letto nel codice; cosa accada in secondo piano su Android non è misurato).
+Il tempo corre solo mentre si gioca: `tick` si chiama solo con la partita davanti, cioè con l'app in primo piano e la schermata non coperta.
 
 ### Modello
 
@@ -91,12 +91,12 @@ Scelte visibili al giocatore, tutte approvate e costruite (la 3, la 6 e la 8 nel
 
 1. **Home**: in cima la scheda «Continua» (titolo «Livello 20», sotto «Normale · 4:12 · 40 tessere»), poi il selettore dei livelli. Senza partita salvata la scheda non c'è.
 2. **Conferma di sostituzione**: titolo «Hai una partita in corso», testo «La partita del livello 20 (Normale, 4:12) andrà persa.», pulsanti «Continua quella» (predefinito, riprende la salvata) e «Sostituisci».
-3. **Vittoria**: stelle e tempo; «Nuovo record!» solo se si migliora un record esistente (alla prima vittoria no); premio «+N» a destra delle stelle, mostrato per due secondi con ingresso, salita leggera e dissolvenza; è calcolato prima della scrittura e non altera l'altezza della scheda. Per ogni isola aperta «Isola Animali aperta: +G ✨». Pulsanti «Rigioca» e «Livelli» come oggi.
+3. **Vittoria**: stelle e tempo; «Nuovo record!» solo se si migliora un record esistente (alla prima vittoria no); premio «+N» a destra delle stelle, mostrato per due secondi con ingresso, salita leggera e dissolvenza; è calcolato prima della scrittura e non altera l'altezza della scheda. Per ogni isola aperta «Isola Animali aperta: +G ✨». Pulsanti «Livello N ▶» (se c'è un livello dopo nella stessa isola; si accende a vittoria registrata), «Rigioca» e «Livelli».
 4. **Partita illeggibile** (nella home): «Non riesco a riprendere la partita salvata» e «Ricomincia».
 5. **Progressi illeggibili**: schermata «Non riesco a leggere i tuoi progressi» con «Riprova» e «Riparti da zero»; quest'ultima apre «Perderai stelle, record e ✨» con «Annulla» (predefinito) e «Cancella tutto».
 6. **Avviso di salvataggio**: striscia «Non riesco a salvare la partita» al secondo errore di fila, che sparisce al primo salvataggio riuscito.
 7. **Selettore**: stelle sotto ogni livello; lucchetto 🔒 con il motivo toccandolo («Servono 40 ★ per aprire Animali», «Vinci il livello 19 per aprire questo»); interruttore «Modalità prova: tutti i livelli aperti», acceso all'inizio.
-8. **Quando si salva**: dopo ogni mossa, aiuto, annulla o rimescolo e quando l'app va in secondo piano; non quando la partita è vinta o bloccata. In secondo piano il tempo non corre.
+8. **Quando si salva**: dopo ogni mossa, aiuto, annulla o rimescolo quando l'app va in secondo piano e quando un'altra schermata copre la partita; non quando la partita è vinta o bloccata. Intanto il tempo non corre.
 
 ## Punti d'ingresso nel codice
 

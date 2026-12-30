@@ -19,7 +19,7 @@ Ogni scelta visibile al giocatore si ragiona su tre domande: cosa vede, cosa tem
 1. **Niente da salvare, niente da confermare per uscire.** Ciò che si può conservare da sé non si chiede al giocatore: la partita si salva da sola e uscire non chiede conferma, perché non si perde nulla.
 2. **Il percorso più frequente è un tocco.** Riprendere la partita è la scheda «Continua» in cima alla home, con livello, profilo, tempo trascorso e tessere rimaste.
 3. **Un'azione distruttiva dice cosa si perde.** La conferma nomina ciò che va perso («La partita del livello 20 (Normale, 4:12) andrà persa»), usa verbi al posto di «OK» («Continua quella», «Sostituisci») e ha come scelta predefinita quella sicura.
-4. **Il tempo del giocatore è suo.** Il tempo di gioco non corre quando l'app è in secondo piano.
+4. **Il tempo del giocatore è suo.** Il tempo di gioco non corre quando la partita non è davanti (app in secondo piano o schermata coperta).
 5. **La scheda di vittoria nasce completa.** Le ricompense e i record si calcolano prima della scrittura su disco, così la scheda non cambia altezza quando termina il salvataggio. Il premio «+N» compare a destra delle stelle per due secondi: entra, sale leggermente e svanisce senza spostare il contenuto.
 6. **Un errore non è un blocco.** Un dato illeggibile dà un messaggio chiaro e una via d'uscita («Ricomincia»), senza far perdere ciò che si può salvare: i progressi restano separati dalla partita.
 7. **Lo stato si vede.** Il selettore mostra le stelle sotto ogni livello e il lucchetto spiega il motivo («Servono 40 ★ per aprire Animali»). L'interruttore «Modalità prova: tutti i livelli aperti» è acceso all'inizio, per continuare a provare livelli e profili.
@@ -50,7 +50,9 @@ Frasi brevi nella lingua selezionata, con il verbo dell'azione sul pulsante. Le 
 - Non chiedere conferma per un'azione che non perde nulla.
 - Non usare «OK» o «Sì/No» sulle conferme distruttive: i pulsanti dicono cosa fanno.
 - Non preselezionare l'azione distruttiva.
-- Non lasciare correre il tempo di gioco in secondo piano.
+- Non lasciare correre il tempo di gioco quando la partita non è davanti.
+- Non far perdere con un solo Indietro un rompicapo cominciato e pagato: si chiede conferma.
+- Non aprire da una partita una scheda della barra in basso: ciò che serve in partita si apre sopra di lei e Indietro torna lì.
 - Non far dipendere il significato dal solo colore (README, sezione 4, regola 6).
 - Non nascondere un errore: se qualcosa non si può riprendere, lo si dice e si offre una via d'uscita.
 
