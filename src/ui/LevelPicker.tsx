@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(232,180,58,0.3)',
   },
   profilePillText: { fontFamily: fontFamilies.bodyBold, fontSize: 12, color: '#fdf5df' },
-  progressTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.42)', overflow: 'hidden' },
+  progressTrack: { height: 8, borderRadius: 4, borderWidth: 0, backgroundColor: 'rgba(0,0,0,0.42)', overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 4, backgroundColor: '#e8b43a' },
   reason: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 14, marginBottom: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.panelHeavy, borderWidth: 1, borderColor: 'rgba(232,180,58,0.3)' },
   reasonText: { flex: 1, color: colors.ink, fontSize: 14, textAlign: 'left', fontFamily: fontFamilies.bodyBold },

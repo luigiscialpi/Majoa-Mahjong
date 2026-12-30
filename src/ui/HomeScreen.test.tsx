@@ -40,6 +40,8 @@ function savedGame(over: Partial<SavedGame> = {}): SavedGame {
   const session = { ...playRandomSession(started.value, 7, 3), seconds: 252 };
   return { ...toSavedGame(session, 20), ...over };
 }
+/** Il profilo si sceglie nelle Impostazioni, non più nel dettaglio dell'isola. */
+const withProfile = (defaultProfile: Profile) => createMemorySettingsStore({ ...DEFAULT_SETTINGS, defaultProfile });
 const storeWith = (game?: SavedGame, progress?: string) => createMemorySaveStore({ game: game ? serializeSavedGame(game) : undefined, progress });
 
 async function mount(store: SaveStore, extra: Partial<Parameters<typeof HomeScreen>[0]> = {}, lang: Language = 'it', settingsStore = createMemorySettingsStore()) {
@@ -57,9 +59,8 @@ async function mount(store: SaveStore, extra: Partial<Parameters<typeof HomeScre
 
 const press = async (testID: string) => {
   const level = /^level-(\d+)$/.exec(testID);
-  const profile = /^profile-/.test(testID);
-  if ((level || profile) && screen.queryByTestId('island-map-list')) {
-    const id = level ? Number(level[1]) : 1;
+  if (level && screen.queryByTestId('island-map-list')) {
+    const id = Number(level[1]);
     const island = legacyIslands.find((candidate) => candidate.levelIds.includes(id));
     const groupId = island?.id ?? 'tris';
     if (screen.queryByTestId('island-' + groupId)) await fireEvent.press(screen.getByTestId('island-' + groupId));
@@ -132,11 +133,10 @@ beforeAll(async () => {
 
 describe('senza partita salvata', () => {
   test('mostra il selettore, senza scheda «Continua» né avvisi, e un livello parte subito', async () => {
-    const { onPlay } = await mount(storeWith());
+    const { onPlay } = await mount(storeWith(), {}, 'it', withProfile('master'));
     expect(texts()).toContain('Majoa Mahjong');
     expect(has('continue-card')).toBe(false);
     expect(has('broken-notice')).toBe(false);
-    await press('profile-master');
     await press('level-3');
     expect(onPlay).toHaveBeenCalledWith(3, 'master');
     expect(has('replace-dialog')).toBe(false);
@@ -199,8 +199,7 @@ describe('conferma prima di sostituire', () => {
   });
 
   test('anche per lo stesso livello e profilo della partita salvata', async () => {
-    await mount(storeWith(savedGame()));
-    await press('profile-hard');
+    await mount(storeWith(savedGame()), {}, 'it', withProfile('hard'));
     await press('level-20');
     expect(has('replace-dialog')).toBe(true);
   });
@@ -218,8 +217,7 @@ describe('conferma prima di sostituire', () => {
 
   test('«Sostituisci» cancella la salvata e avvia il livello scelto con il profilo scelto', async () => {
     const store = storeWith(savedGame());
-    const { onPlay, onResume } = await mount(store);
-    await press('profile-master');
+    const { onPlay, onResume } = await mount(store, {}, 'it', withProfile('master'));
     await press('level-5');
     await press('btn-replace');
     expect(onPlay).toHaveBeenCalledWith(5, 'master' satisfies Profile);
