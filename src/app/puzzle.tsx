@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PUZZLE_DIFFICULTIES, type PuzzleDifficulty } from '../domain/puzzles';
 import { useTranslation } from '../infrastructure/i18n';
 import { DifferencesScreen } from '../ui/DifferencesScreen';
+import { DotsScreen } from '../ui/DotsScreen';
 import { JarsScreen } from '../ui/JarsScreen';
 import { LinksScreen } from '../ui/LinksScreen';
 import { MazeScreen } from '../ui/MazeScreen';
@@ -13,7 +14,7 @@ import { SlidingScreen } from '../ui/SlidingScreen';
 import { SudokuScreen } from '../ui/SudokuScreen';
 import { WordSearchScreen } from '../ui/WordSearchScreen';
 
-/** Le schermate dei rompicapi giocabili, per `id`. */
+/** Le schermate dei rompicapi, per `id`. */
 const screens = new Map<string, typeof MemoryScreen>([
   ['memory', MemoryScreen],
   ['missingPiece', MissingScreen],
@@ -24,11 +25,11 @@ const screens = new Map<string, typeof MemoryScreen>([
   ['jars', JarsScreen],
   ['links', LinksScreen],
   ['wordSearch', WordSearchScreen],
+  ['dots', DotsScreen],
 ]);
 
 /**
- * Rotta di un rompicapo: `/puzzle?id=<memory|missingPiece|sudoku|sliding|maze|differences|jars|links|wordSearch>&difficulty=<easy|medium|hard>`. Per ora ci sono Memory, Pezzo
- * mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie e Cerca parole; Unisci i puntini si aggiunge con la sua patch.
+ * Rotta di un rompicapo: `/puzzle?id=<memory|missingPiece|sudoku|sliding|maze|differences|jars|links|wordSearch|dots>&difficulty=<easy|medium|hard>`.
  */
 export default function Puzzle() {
   const params = useLocalSearchParams<{ id?: string; difficulty?: string }>();

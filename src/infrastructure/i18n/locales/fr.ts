@@ -67,6 +67,7 @@ const locale: Locale = {
   puzzleSoon: 'Bientôt',
   pzCell: 'Case {n}',
   pzJar: 'Bocal {n}',
+  pzDot: 'Point {n}',
   pzAnimal: 'Animal {n}',
   pzErase: 'Effacer',
   pzWrong: 'Faux',

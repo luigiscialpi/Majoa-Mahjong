@@ -52,11 +52,12 @@ describe('elenco dei rompicapi', () => {
     expect(screen.getAllByText('Bientôt')).toHaveLength(1);
   });
 
-  test('si possono giocare Memory, Pezzo mancante, Sudoku, Puzzle scorrevole, Labirinto, Trova le differenze, Smista i barattoli, Collega le coppie e Cerca parole: Unisci i puntini è «In arrivo» e non ha pulsanti', async () => {
+  test('tutti i dieci rompicapi si possono giocare, e in fondo c\'è sempre «In arrivo»', async () => {
     await setup();
+    expect(screen.getAllByRole('button')).toHaveLength(PUZZLE_IDS.length * 3);
+    for (const id of PUZZLE_IDS) expect(within(screen.getByTestId(`games-row-${id}`)).getAllByRole('button')).toHaveLength(3);
     expect(screen.getAllByText('In arrivo')).toHaveLength(1);
-    expect(screen.getAllByRole('button')).toHaveLength(27);
-    expect(within(screen.getByTestId('games-row-dots')).getByText('In arrivo')).toBeTruthy();
+    expect(within(screen.getByTestId('games-row-soon')).getByText('In arrivo')).toBeTruthy();
   });
 
   test('mostra le ✨ che ci sono', async () => {
@@ -138,7 +139,7 @@ describe('Memory: difficoltà e stelle', () => {
 });
 
 describe('senza ✨ il tocco suona «blocked»', () => {
-  const PLAYABLE = ['memory', 'missingPiece', 'sudoku', 'sliding', 'maze', 'differences', 'jars', 'links'];
+  const PLAYABLE = PUZZLE_IDS;
   const DIFFICULTIES = ['easy', 'medium', 'hard'];
 
   test('toccare una difficoltà senza ✨ fa «blocked» con la vibrazione di avvertimento e non avvia niente', async () => {
@@ -182,9 +183,9 @@ describe('senza ✨ il tocco suona «blocked»', () => {
     for (const id of PLAYABLE) for (const difficulty of DIFFICULTIES) expect(screen.getByTestId(`games-${id}-${difficulty}`).props.accessibilityState.disabled).toBe(false);
   });
 
-  test('le righe «In arrivo» non hanno niente da toccare e non suonano', async () => {
+  test('la scheda «In arrivo» non ha niente da toccare e non suona', async () => {
     await setup({ ...newProgress(), coins: 0 });
-    expect(within(screen.getByTestId('games-row-dots')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(screen.getByTestId('games-row-soon')).queryAllByRole('button')).toHaveLength(0);
     expect(sound.played).toEqual([]);
   });
 });

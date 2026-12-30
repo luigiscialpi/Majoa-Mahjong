@@ -34,9 +34,6 @@ const PUZZLE_NAME = {
   dots: 'pz_dots',
 } as const satisfies Record<PuzzleId, string>;
 
-/** I rompicapi già giocabili, nell'ordine dell'elenco. Gli altri dicono «In arrivo». */
-const PLAYABLE: readonly PuzzleId[] = ['memory', 'missingPiece', 'sudoku', 'sliding', 'maze', 'differences', 'jars', 'links', 'wordSearch'];
-
 const DIFFICULTY_LABEL = { easy: 'dif_easy', medium: 'dif_medium', hard: 'dif_hard' } as const satisfies Record<PuzzleDifficulty, string>;
 
 /** ★ per le stelle migliori (0 = mai vinto): sempre tre simboli, così le righe restano allineate. */
@@ -46,11 +43,11 @@ export function starsText(stars: number): string {
 
 export type GamesScreenProps = {
   progress: Progress;
-  /** Avvia un rompicapo giocabile (`PLAYABLE`). Solo i rompicapi già pronti lo chiamano. */
+  /** Avvia un rompicapo. */
   onPlay: (id: PuzzleId, difficulty: PuzzleDifficulty) => void;
 };
 
-/** Scheda Giochi: ✨ e stelle totali in testa, schede con emblema vettoriale per ogni rompicapo e difficoltà compatte. */
+/** Scheda Giochi: ✨ e stelle totali in testa, schede con emblema vettoriale per ogni rompicapo e difficoltà compatte, in fondo «In arrivo». */
 export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -62,13 +59,13 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
 
   const totalStars = useMemo(
     () =>
-      PLAYABLE.reduce(
+      PUZZLE_IDS.reduce(
         (sum, id) => sum + PUZZLE_DIFFICULTIES.reduce((s, d) => s + (progress.puzzles[puzzleKey(id, d)] ?? 0), 0),
         0,
       ),
     [progress.puzzles],
   );
-  const maxTotalStars = PLAYABLE.length * PUZZLE_DIFFICULTIES.length * 3;
+  const maxTotalStars = PUZZLE_IDS.length * PUZZLE_DIFFICULTIES.length * 3;
 
   /** Il tocco senza ✨: `blocked` e, per 2,6 s dall'ultimo tocco, la riga rossa al posto del sottotitolo. */
   const tapWithoutCoins = () => {
@@ -103,21 +100,6 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
         </View>
 
         {PUZZLE_IDS.map((id) => {
-          if (!PLAYABLE.includes(id)) {
-            return (
-              <View key={id} style={[styles.row, styles.rowOff]} testID={`games-row-${id}`}>
-                <View style={styles.rowHead}>
-                  <PuzzleEmblem id={id} size={42} muted />
-                  <Text style={styles.nameOff}>{t(PUZZLE_NAME[id])}</Text>
-                </View>
-                <View style={styles.soonPill}>
-                  <Image source={MAP_ASSETS.lockGold} style={styles.soonLock} resizeMode="contain" />
-                  <Text style={styles.soon}>{t('puzzleSoon')}</Text>
-                </View>
-              </View>
-            );
-          }
-
           const gameStars = PUZZLE_DIFFICULTIES.reduce((s, d) => s + (progress.puzzles[puzzleKey(id, d)] ?? 0), 0);
           const gameComplete = gameStars === 9;
 
@@ -163,6 +145,14 @@ export function GamesScreen({ progress, onPlay }: GamesScreenProps) {
             </View>
           );
         })}
+
+        {/* Sempre in fondo, anche con tutti i rompicapi giocabili: crea attesa per quelli che verranno. Non si tocca. */}
+        <View style={[styles.row, styles.rowOff]} testID="games-row-soon">
+          <View style={styles.soonPill}>
+            <Image source={MAP_ASSETS.lockGold} style={styles.soonLock} resizeMode="contain" />
+            <Text style={styles.soon}>{t('puzzleSoon')}</Text>
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -202,16 +192,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(14, 48, 38, 0.9)',
   },
   rowOff: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     opacity: 0.78,
     borderColor: 'rgba(140, 200, 180, 0.16)',
   },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
   name: { fontFamily: fontFamilies.title, fontSize: 19, color: '#fdf5df', flexShrink: 1 },
-  nameOff: { fontFamily: fontFamilies.title, fontSize: 17, color: '#cddbd6', flexShrink: 1 },
   starPill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
