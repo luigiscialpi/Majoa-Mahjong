@@ -559,6 +559,39 @@ describe('GameScreen: salvataggi', () => {
     expect((await savedGame(store))!.events).toEqual([{ kind: 'hint' }]);
   });
 
+  describe('impostazioni che valgono sulla partita in corso', () => {
+    const view = (settings: Partial<Settings>) => (
+      <LanguageProvider initial="it">
+        <SettingsProvider initial={{ ...DEFAULT_SETTINGS, ...settings }} key={JSON.stringify(settings)}>
+          <GameScreen level={legacyLevels[0]} profile="normal" onExit={jest.fn()} store={createMemorySaveStore()} progress={newProgress()} onProgress={jest.fn()} />
+        </SettingsProvider>
+      </LanguageProvider>
+    );
+
+    test('«Senza pressione del tempo» nasconde il cronometro e, a vittoria, la riga del tempo', async () => {
+      await mount(1, 'normal', { settings: { ...DEFAULT_SETTINGS, noTimeLimit: true } });
+      expect(screen.queryByTestId('timer')).toBeNull();
+      expect(screen.queryByTestId('comfort-chip')).toBeNull();
+      playToEnd();
+      await flush();
+      expect(texts()).not.toContain('Tempo');
+    });
+
+    test('senza l\'opzione cronometro e riga del tempo ci sono', async () => {
+      await mount(1, 'normal', { settings: DEFAULT_SETTINGS });
+      expect(screen.getByTestId('timer')).toBeOnTheScreen();
+      playToEnd();
+      await flush();
+      expect(texts()).toContain('Tempo');
+    });
+
+    test.each([[false, undefined], [true, 76]])('testi grandi %s: pulsanti degli aiuti alti %s', async (bigUi, minHeight) => {
+      await render(view({ bigUi }));
+      layout();
+      expect(StyleSheet.flatten(screen.getByTestId('btn-hint').props.style).minHeight ?? undefined).toBe(minHeight);
+    });
+  });
+
   describe('in secondo piano', () => {
     let handlers: ((state: string) => void)[];
     beforeEach(() => {

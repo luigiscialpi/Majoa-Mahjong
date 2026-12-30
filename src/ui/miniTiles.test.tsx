@@ -144,6 +144,16 @@ describe('filtro di colore (colorMatrix)', () => {
   });
 });
 
+test('una tessera più grande di `.sbslot` si disegna alla sua misura, non ingrandendo quella piccola', async () => {
+  const { load, skia } = fresh();
+  const draw = jest.spyOn(skia, 'drawAsImage').mockResolvedValue(image('TUFU') as never);
+  await load(3, svg, palette);
+  await load(3, svg, palette, undefined, { w: 93, h: 120 });
+  expect(draw).toHaveBeenCalledTimes(2);
+  const [small, big] = draw.mock.calls.map((c) => c[1] as { width: number; height: number });
+  expect(big.width / small.width).toBeCloseTo(93 / 42, 1);
+});
+
 describe('MiniTile', () => {
   test('finché l\'immagine non c\'è la casella è vuota; poi la mostra con il margine del bordo, ridotta se piccola', async () => {
     let release!: (value: unknown) => void;

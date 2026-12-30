@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, useWindowDimensions } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reduceRound, resumeRound, startRound, type Round } from '../application/round';
@@ -28,6 +28,7 @@ import { ComboBanner } from './ComboBanner';
 import { FireworksLayer } from './FireworksLayer';
 import { useMascotUri } from './mascots';
 import { HC_UI } from './contrastSignals';
+import { barFace } from './barFace';
 import { SelectionBar } from './SelectionBar';
 import { islandAfter, opensWithSpecialLevel } from './teaser';
 import { SparkLayer } from './SparkLayer';
@@ -390,6 +391,12 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
 
   // Scintille e scritta della combo a ogni abbinamento; spente con la riduzione del movimento del sistema o da impostazioni.
   const effective = effectiveSettings(settings);
+  const big = effective.bigUi;
+  useEffect(() => {
+    dispatch({ type: 'pressure', noTimePressure: effective.noTimeLimit });
+  }, [effective.noTimeLimit]);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const barSlot = useMemo(() => barFace(game.tiles, windowWidth, windowHeight, game.g), [game.tiles, windowWidth, windowHeight, game.g]);
   const contrast = contrastOf(settings);
   const bar = useSelectionBar({ round, island: level.island, tapped: lastTapped, enabled: settings.selectedBar });
   const fxOn = !useReduceMotion() && settings.effects;
@@ -431,21 +438,22 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
             <Text style={[styles.backText, contrast.high ? { color: HC_UI.ink } : null]}>‹</Text>
           </Pressable>
           <View style={styles.headerCenter}>
-            <Text style={[styles.title, contrast.high ? { color: HC_UI.ink } : null]}>{tl('level', { n: visibleLevelNumber })}</Text>
-            <Text style={[styles.subtitle, contrast.high ? { color: HC_UI.inkSoft } : null]}>
+            <Text style={[styles.title, big && styles.titleBig, contrast.high ? { color: HC_UI.ink } : null]}>{tl('level', { n: visibleLevelNumber })}</Text>
+            <Text style={[styles.subtitle, big && styles.subtitleBig, contrast.high ? { color: HC_UI.inkSoft } : null]}>
               {tl(PROFILE_KEYS[profile])} · {game.remaining} {tl('pairs')}{total > 0 ? ` · ${tl('goldLbl', { a: got, b: total })}` : ''}
             </Text>
           </View>
           <View style={styles.headerRight}>
             {!session.noTimePressure ? (
-              <Text style={[styles.time, { color: palette[2] }]} testID="timer">
+              <Text style={[styles.time, big && styles.timeBig, { color: palette[2] }]} testID="timer">
                 {formatTime(session.seconds)}
               </Text>
-            ) : (
+            ) : settings.comfort ? (
+              // con il solo «senza pressione del tempo» il cronometro sparisce e basta
               <View style={styles.comfortChip} testID="comfort-chip">
                 <Text style={styles.comfortChipText}>{tl('comfortBadge')}</Text>
               </View>
-            )}
+            ) : null}
             {onOpenSettings ? (
               <Pressable
                 onPress={onOpenSettings}
@@ -466,7 +474,7 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
           </View>
         ) : null}
 
-        {settings.selectedBar ? <SelectionBar view={bar.view} recent={bar.recent} groupSize={game.g} svgs={svgs} palette={palette} highContrast={contrast.high} /> : null}
+        {settings.selectedBar ? <SelectionBar view={bar.view} recent={bar.recent} groupSize={game.g} svgs={svgs} palette={palette} highContrast={contrast.high} face={barSlot} /> : null}
 
         <View style={styles.boardArea} onLayout={onLayout} testID="board-area">
           {area.width > 0 && (session.phase !== 'won' || view.removing.size > 0) ? (
@@ -523,10 +531,10 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
               <WinStars stars={session.outcome.stars} color={palette[2]} animated={fxOn} />
               {victoryRewards && victoryRewards.coins > 0 ? <WinCoinReward coins={victoryRewards.coins} animated={fxOn} /> : null}
             </View>
-            <Text style={styles.overlayLine}>{tl('winTime', { t: formatTime(session.outcome.seconds) })}</Text>
+            {session.noTimePressure ? null : <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('winTime', { t: formatTime(session.outcome.seconds) })}</Text>}
             {victoryRewards?.newRecord ? <Text style={styles.overlayRecord}>{tl('winNewRecord')}</Text> : null}
-            <Text style={styles.overlayLine}>{tl('winAids', { n: session.outcome.aidsUsed })}</Text>
-            {session.outcome.goldTotal > 0 ? <Text style={styles.overlayLine}>{tl('winGold', { a: session.outcome.gold, b: session.outcome.goldTotal })}</Text> : null}
+            <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('winAids', { n: session.outcome.aidsUsed })}</Text>
+            {session.outcome.goldTotal > 0 ? <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('winGold', { a: session.outcome.gold, b: session.outcome.goldTotal })}</Text> : null}
             {victoryRewards?.gifts.map((island) => (
               <Text key={island.id} style={styles.overlayReward}>
                 {tl('giftIsland', { name: islandName(island.id, tl), n: island.gift })}
@@ -548,7 +556,7 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
         {session.phase === 'dead' ? (
           <Overlay>
             <Text style={styles.overlayTitle}>{tl('deadTitle')}</Text>
-            <Text style={styles.overlayLine}>{tl('deadText')}</Text>
+            <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('deadText')}</Text>
             <OverlayButtons onRestart={onRestart} onExit={onExit} restartLabel={tl('deadRestart')} />
           </Overlay>
         ) : null}
@@ -787,13 +795,19 @@ const styles = StyleSheet.create({
   noticeBoxText: { color: colors.ink, backgroundColor: colors.panelHeavy, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, borderWidth: 0, overflow: 'hidden', fontSize: 14, textAlign: 'center', fontFamily: fontFamilies.bodyBold },
   bar: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 12, paddingVertical: 10 },
   aid: { minWidth: 92, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  aidBig: { minWidth: 104, paddingVertical: 10, paddingHorizontal: 14 },
+  // `.bigui nav button` dell'originale: alto almeno 72, testo di 15, icona di 24
+  aidBig: { minWidth: 112, minHeight: 76, justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 14 },
   aidEmpty: { opacity: 0.45 },
   aidIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   aidLabel: { color: colors.inkSoft, fontSize: 12, marginTop: 2, fontFamily: fontFamilies.body },
-  aidLabelBig: { fontSize: 14 },
+  aidLabelBig: { fontSize: 17 },
   aidCount: { color: colors.ink, fontSize: 16, lineHeight: 20, fontFamily: fontFamilies.title },
-  aidCountBig: { fontSize: 18 },
+  aidCountBig: { fontSize: 22, lineHeight: 26 },
+  // testi ingranditi: `.lv` 17 → 20, `.stat b` 19, righe degli esiti (`.card p`) 17,5
+  titleBig: { fontSize: 21 },
+  subtitleBig: { fontSize: 16 },
+  timeBig: { fontSize: 21, width: 76 },
+  overlayLineBig: { fontSize: 18 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 360, borderRadius: 20, backgroundColor: colors.feltB, borderWidth: 2, borderColor: colors.accent, padding: 24, alignItems: 'center', gap: 8 },
   overlayTitle: { color: colors.accent, fontSize: 22, fontFamily: fontFamilies.title },

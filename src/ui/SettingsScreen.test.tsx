@@ -289,3 +289,19 @@ describe('SettingsScreen: spiegazioni', () => {
     expect((await store.loadSettings()).introsDismissed).toEqual([]);
   });
 });
+
+describe('lingua e testi grandi', () => {
+  test('la lingua scelta viene salvata, per il prossimo avvio', async () => {
+    const { store } = await renderSettings(DEFAULT_SETTINGS);
+    await fireEvent.press(screen.getByTestId('lang-btn-fr'));
+    await act(async () => {});
+    expect((await store.loadSettings()).language).toBe('fr');
+  });
+
+  test.each([[false, 16, 13], [true, 19, 17.5]])('testi grandi %s: titolo di %f e spiegazione di %f', async (bigUi, label, hint) => {
+    await renderSettings({ ...DEFAULT_SETTINGS, bigUi });
+    const size = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
+    expect(size('Testi e pulsanti più grandi')).toBe(label);
+    expect(size('Il cronometro è nascosto e le stelle non dipendono più dal tempo')).toBe(hint);
+  });
+});

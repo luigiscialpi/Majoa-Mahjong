@@ -10,7 +10,7 @@ export type Round = {
   readonly seq: number;
 };
 
-export type RoundAction = { type: 'tap'; tile: number } | { type: 'hint' } | { type: 'undo' } | { type: 'shuffle' } | { type: 'rescue' } | { type: 'tick'; seconds?: number };
+export type RoundAction = { type: 'tap'; tile: number } | { type: 'hint' } | { type: 'undo' } | { type: 'shuffle' } | { type: 'rescue' } | { type: 'pressure'; noTimePressure: boolean } | { type: 'tick'; seconds?: number };
 
 /** Round di una partita già avviata, per esempio ricostruita da un salvataggio. */
 export function resumeRound(session: Session): Round {
@@ -24,6 +24,12 @@ export function startRound(input: StartInput): Result<Round, GenError> {
 }
 
 export function reduceRound(round: Round, action: RoundAction): Round {
+  // «Senza pressione del tempo» vale subito, anche sulla partita in corso (nell'originale `eff('nt')` si legge ogni volta)
+  if (action.type === 'pressure') {
+    const { session } = round;
+    if (session.phase !== 'playing' || session.noTimePressure === action.noTimePressure) return round;
+    return { ...round, session: { ...session, noTimePressure: action.noTimePressure } };
+  }
   if (action.type === 'tick') {
     const next = tick(round.session, action.seconds ?? 1);
     return next === round.session ? round : { ...round, session: next }; // a partita finita il tempo non cambia nulla: stesso round, nessun render

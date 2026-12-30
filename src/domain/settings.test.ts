@@ -21,6 +21,7 @@ describe('impostazioni (dominio)', () => {
       tilePalette: 'level',
       introsDismissed: [],
       testMode: true,
+      language: null,
     });
   });
 
@@ -44,6 +45,7 @@ describe('impostazioni (dominio)', () => {
       tilePalette: 'pink',
       introsDismissed: ['tris'],
       testMode: false,
+      language: 'fr',
     };
     expect(validateSettings(custom)).toEqual(custom);
   });

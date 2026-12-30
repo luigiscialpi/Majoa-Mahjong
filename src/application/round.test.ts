@@ -62,3 +62,18 @@ test('resumeRound: una partita già avviata, senza feedback, su cui si continua 
   expect([next.session.seconds, next.seq]).toEqual([played.seconds + 1, 0]);
   expect(reduceRound(round, { type: 'undo' }).seq).toBe(1);
 });
+
+describe('«Senza pressione del tempo» sulla partita in corso', () => {
+  test('cambia subito, in un senso e nell\'altro', () => {
+    const on = reduceRound(start(), { type: 'pressure', noTimePressure: true });
+    expect(on.session.noTimePressure).toBe(true);
+    expect(reduceRound(on, { type: 'pressure', noTimePressure: false }).session.noTimePressure).toBe(false);
+  });
+
+  test('se non cambia niente, o la partita è finita, lo stato è lo stesso', () => {
+    const round = start();
+    expect(reduceRound(round, { type: 'pressure', noTimePressure: round.session.noTimePressure })).toBe(round);
+    const won: Round = { ...round, session: { ...round.session, phase: 'won' as Round['session']['phase'] } };
+    expect(reduceRound(won, { type: 'pressure', noTimePressure: true })).toBe(won);
+  });
+});

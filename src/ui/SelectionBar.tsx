@@ -26,6 +26,8 @@ export type SelectionBarProps = {
   palette: Palette;
   /** Alto contrasto: nome in bianco (`--ink`, riga 215). */
   highContrast?: boolean;
+  /** Misura delle caselle (`barFace`); senza, quella di `.sbslot`. */
+  face?: { w: number; h: number };
 };
 
 /**
@@ -33,7 +35,7 @@ export type SelectionBarProps = {
  * ultimi abbinamenti. Annuncia il nome ai lettori di schermo (`aria-live="polite"` nell'originale). Il segno non usa font
  * né emoji: sono forme, e la forma distingue gli esiti anche senza il colore.
  */
-export function SelectionBar({ view, recent, groupSize, svgs, palette, highContrast }: SelectionBarProps) {
+export function SelectionBar({ view, recent, groupSize, svgs, palette, highContrast, face = MINI_FACE }: SelectionBarProps) {
   const { lang, t } = useTranslation();
   const name = barName(view.slots, locale(lang).tn, t('tnHidden'), t('tnFog'));
   const slotCount = groupSize === 3 ? 3 : 2;
@@ -41,14 +43,16 @@ export function SelectionBar({ view, recent, groupSize, svgs, palette, highContr
   return (
     <View style={styles.bar} accessibilityLiveRegion="polite" testID="selection-bar">
       <View style={styles.slots}>
-        <Slot slot={cells[0]} index={0} svgs={svgs} palette={palette} />
+        <Slot slot={cells[0]} index={0} svgs={svgs} palette={palette} face={face} />
         <View style={styles.status} testID="selection-bar-status" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {view.status ? <StatusMark status={view.status} /> : null}
         </View>
         {cells.slice(1).map((slot, i) => (
-          <Slot key={i + 1} slot={slot} index={i + 1} svgs={svgs} palette={palette} />
+          <Slot key={i + 1} slot={slot} index={i + 1} svgs={svgs} palette={palette} face={face} />
         ))}
       </View>
+      {/* Con le caselle grandi nome e ultimi abbinamenti stanno sotto, o il nome non avrebbe più posto */}
+      <View style={styles.info}>
       <Text style={[styles.name, highContrast ? { color: HC_UI.ink } : null]} numberOfLines={1} testID="selection-bar-name">
         {name}
       </Text>
@@ -57,13 +61,14 @@ export function SelectionBar({ view, recent, groupSize, svgs, palette, highContr
           <MiniTile key={i} slot={design} svgs={svgs} palette={palette} width={MINI_RECENT.w} height={MINI_RECENT.h} />
         ))}
       </View>
+      </View>
     </View>
   );
 }
 
-function Slot({ slot, index, svgs, palette }: { slot: BarView['slots'][number] | undefined; index: number; svgs: SelectionBarProps['svgs']; palette: Palette }) {
-  if (slot === undefined) return <View style={styles.empty} testID={`selection-bar-slot-${index}`} />;
-  return <MiniTile slot={slot} svgs={svgs} palette={palette} width={MINI_FACE.w} height={MINI_FACE.h} testID={`selection-bar-slot-${index}`} />;
+function Slot({ slot, index, svgs, palette, face }: { slot: BarView['slots'][number] | undefined; index: number; svgs: SelectionBarProps['svgs']; palette: Palette; face: { w: number; h: number } }) {
+  if (slot === undefined) return <View style={[styles.empty, { width: face.w, height: face.h, borderRadius: (MINI_FACE.radius * face.w) / MINI_FACE.w }]} testID={`selection-bar-slot-${index}`} />;
+  return <MiniTile slot={slot} svgs={svgs} palette={palette} width={face.w} height={face.h} testID={`selection-bar-slot-${index}`} />;
 }
 
 /** ✔ ✖ 🔒 ⛔ dell'originale, come forme: segno di spunta, croce, lucchetto e divieto. */
@@ -86,9 +91,10 @@ function StatusMark({ status }: { status: Exclude<BarStatus, null> }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 12, minHeight: BAR_MIN_HEIGHT },
+  bar: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 12, minHeight: BAR_MIN_HEIGHT },
   slots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  empty: { width: MINI_FACE.w, height: MINI_FACE.h, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)', borderRadius: MINI_FACE.radius },
+  info: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'center', gap: 10, minHeight: MINI_RECENT.h },
+  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)' },
   status: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, minWidth: 0, fontFamily: fontFamilies.bodyBold, fontSize: 15, color: colors.ink },
   recent: { flexDirection: 'row', gap: 4 },

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
+import { useBigUi } from './SettingsProvider';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
 
@@ -12,6 +13,7 @@ export type DialogAction = { label: string; onPress: () => void; /** L'azione si
  * rilievo. Il tasto indietro di Android la chiude senza fare nulla (`onDismiss`).
  */
 export function ConfirmDialog({ title, body, actions, onDismiss, testID, children }: { title: string; body: string; actions: readonly DialogAction[]; onDismiss: () => void; testID?: string; /** Tra il testo e i pulsanti (una spunta, per esempio). */ children?: ReactNode }) {
+  const big = useBigUi();
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={onDismiss}>
@@ -31,7 +33,7 @@ export function ConfirmDialog({ title, body, actions, onDismiss, testID, childre
           <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>
-          <Text style={styles.body}>{body}</Text>
+          <Text style={[styles.body, big && styles.bodyBig]}>{body}</Text>
           {children}
           <View style={styles.actions}>
             {actions.map((a) => (
@@ -48,6 +50,7 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 420, borderRadius: 20, backgroundColor: colors.feltB, borderWidth: 2, borderColor: colors.accent, padding: 22, gap: 12 },
   title: { color: colors.accent, fontSize: 22, fontFamily: fontFamilies.title },
+  bodyBig: { fontSize: 18.5, lineHeight: 25 },
   body: { color: colors.inkSoft, fontSize: 16, lineHeight: 22, fontFamily: fontFamilies.body },
   actions: { gap: 12, marginTop: 8 },
 });

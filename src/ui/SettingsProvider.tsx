@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SettingsStore } from '../application/settingsStore';
-import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
+import { DEFAULT_SETTINGS, effectiveSettings, type Settings } from '../domain/settings';
 import { getSoundService } from '../infrastructure/audio/soundService';
 
 export type SettingsContextValue = {
@@ -22,6 +22,11 @@ export function useSettings(): SettingsContextValue {
     };
   }
   return ctx;
+}
+
+/** «Testi e pulsanti più grandi» (o la Modalità comoda). */
+export function useBigUi(): boolean {
+  return effectiveSettings(useSettings().settings).bigUi;
 }
 
 export type SettingsProviderProps = {

@@ -7,7 +7,7 @@ import { SaveProvider } from '../ui/SaveProvider';
 import { SettingsProvider } from '../ui/SettingsProvider';
 import { FONT_MAP } from '../ui/theme/typography';
 import { colors } from '../ui/theme/colors';
-import { LanguageProvider } from '../infrastructure/i18n';
+import { AppLanguage } from '../ui/AppLanguage';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_MAP);
@@ -20,11 +20,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.feltB }}>
       <SettingsProvider open={openAppSettingsStore}>
-        <LanguageProvider initial="it">
+        <AppLanguage>
           <SaveProvider open={openAppStore}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.feltB }, animation: 'fade' }} />
           </SaveProvider>
-        </LanguageProvider>
+        </AppLanguage>
       </SettingsProvider>
     </GestureHandlerRootView>
   );

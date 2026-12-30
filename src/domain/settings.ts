@@ -53,6 +53,8 @@ export type Settings = {
   introsDismissed: readonly IntroId[];
   /** Modalità prova: apre tutti i livelli e le isole per testing. */
   testMode: boolean;
+  /** Lingua scelta; `null` segue quella del dispositivo. */
+  language: 'it' | 'en' | 'fr' | null;
 };
 
 /**
@@ -88,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tilePalette: 'level',
   introsDismissed: [],
   testMode: true,
+  language: null,
 };
 
 /**
@@ -127,6 +130,7 @@ export function validateSettings(input: unknown): Settings {
   // Solo spiegazioni note, una volta sola, nell'ordine di `INTRO_IDS`; qualunque altro valore si ignora
   const introsDismissed = Array.isArray(raw.introsDismissed) ? INTRO_IDS.filter((id) => (raw.introsDismissed as unknown[]).includes(id)) : DEFAULT_SETTINGS.introsDismissed;
   const testMode = typeof raw.testMode === 'boolean' ? raw.testMode : DEFAULT_SETTINGS.testMode;
+  const language = raw.language === 'it' || raw.language === 'en' || raw.language === 'fr' ? raw.language : DEFAULT_SETTINGS.language;
 
   return {
     mascot,
@@ -147,6 +151,7 @@ export function validateSettings(input: unknown): Settings {
     tilePalette,
     introsDismissed,
     testMode,
+    language,
   };
 }
 

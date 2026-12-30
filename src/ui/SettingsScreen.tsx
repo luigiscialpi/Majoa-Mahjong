@@ -13,7 +13,7 @@ import { FeltBackground } from './FeltBackground';
 import { useTabBarPadding } from './TabScreen';
 import { MascotMedallion, MEDALLION_COLOR } from './MascotMedallion';
 import { useMascotUri } from './mascots';
-import { useSettings } from './SettingsProvider';
+import { useBigUi, useSettings } from './SettingsProvider';
 import { colors } from './theme/colors';
 import { fontFamilies } from './theme/typography';
 
@@ -81,9 +81,11 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const handleSelectLang = useCallback(
     (l: Language) => {
       setLang(l);
+      // salvata: senza, al riavvio si tornava all'italiano
+      void updateSetting('language', l);
       soundService.play('select');
     },
-    [setLang, soundService],
+    [setLang, soundService, updateSetting],
   );
 
   const handleReset = useCallback(() => {
@@ -452,11 +454,12 @@ function SettingSwitchRow({
   onValueChange: (v: boolean) => void;
   testID?: string;
 }) {
+  const big = useBigUi();
   return (
     <View style={styles.switchRow}>
       <View style={styles.labelCol}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
+        <Text style={[styles.rowLabel, big && styles.rowLabelBig]}>{label}</Text>
+        {hint ? <Text style={[styles.rowHint, big && styles.rowHintBig]}>{hint}</Text> : null}
       </View>
       <Switch
         value={value}
@@ -591,6 +594,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.body,
     lineHeight: 18,
   },
+  rowLabelBig: { fontSize: 19 },
+  rowHintBig: { fontSize: 17.5, lineHeight: 23 },
   volumeRow: {
     paddingVertical: 6,
     gap: 8,

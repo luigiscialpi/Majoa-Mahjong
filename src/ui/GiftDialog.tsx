@@ -10,7 +10,7 @@ import { Animated, Easing, Modal, Platform, StyleSheet, Text, View } from 'react
 import { Button } from './Button';
 import { MascotMedallion } from './MascotMedallion';
 import { useMascotUri } from './mascots';
-import { useSettings } from './SettingsProvider';
+import { useBigUi, useSettings } from './SettingsProvider';
 import { getSoundService } from '../infrastructure/audio/soundService';
 import { useTranslation } from '../infrastructure/i18n';
 import { colors } from './theme/colors';
@@ -93,6 +93,7 @@ export type GiftDialogProps = {
  * Suona `win` e lancia 24 scintille all'apertura (come l'originale).
  */
 export function GiftDialog({ title, body, art, onClose, testID }: GiftDialogProps) {
+  const big = useBigUi();
   const { t } = useTranslation();
   const { settings } = useSettings();
   const mascotUri = useMascotUri(settings.mascot);
@@ -128,7 +129,7 @@ export function GiftDialog({ title, body, art, onClose, testID }: GiftDialogProp
           <Text style={styles.title} accessibilityRole="header" testID="gift-title">
             {title}
           </Text>
-          <Text style={styles.body} testID="gift-body">
+          <Text style={[styles.body, big && styles.bodyBig]} testID="gift-body">
             {body}
           </Text>
 
@@ -194,6 +195,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.title,
     textAlign: 'center',
   },
+  bodyBig: { fontSize: 18.5, lineHeight: 25 },
   body: {
     color: colors.inkSoft,
     fontSize: 16,
