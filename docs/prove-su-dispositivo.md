@@ -300,5 +300,17 @@ Da fare: nessuno di questi passi è ancora stato provato sul telefono. I test co
 6. Dopo la vittoria di un rompicapo si esce senza domande.
 Atteso: nessuna seconda barra in basso e nessuna partita doppia. Automatizzabile: sì (`btn-game-settings`, `btn-settings-back`, `btn-next`, `<rompicapo>-leave`, `<rompicapo>-leave-stay`, `<rompicapo>-leave-confirm`; Indietro con `adb shell input keyevent 4`).
 
+### P30. Impostazioni in partita
+Da fare: rifare sul telefono dopo le correzioni alle voci segnalate. I test coprono quali valori arrivano a tavola, barra, finestre e servizio audio, non cosa si vede o si sente. Le voci si cambiano anche a partita avviata, da ⚙️.
+1. «Testi e pulsanti più grandi»: in partita crescono titolo, sottotitolo, tempo e pulsanti di aiuto; crescono anche le righe delle Impostazioni, le finestre di conferma e del regalo. La barra in basso, le spiegazioni, Giochi e la mappa non cambiano.
+2. «Senza pressione del tempo»: il cronometro sparisce subito, senza il chip «Comoda»; a vittoria non c'è la riga del tempo.
+3. «Barra delle tessere selezionate»: le caselle devono essere almeno grandi come le tessere del tavolo (livello 5 su 384 × 832 dp: circa 75 dp contro 60). Al livello 1 sono quasi uguali (92 contro 91). Guardare quanto rimpicciolisce il tavolo.
+4. «Segnali senza colore (daltonismo)»: in partita il tavolo diventa blu scuro, il bordo delle tessere blu e le bloccate hanno strisce diagonali; la tessera toccata ha un contorno bianco. Con uno sfondo o un bordo scelto in «Aspetto», quei colori restano sopra la tavolozza.
+5. Volume: da 100% tocca 25%, il suono di prova è già al 25%. Da 0% tocca 50%, si sente.
+6. Spegni e riaccendi «Suoni», poi «Vibrazione»: alla riaccensione c'è subito il suono o la vibrazione di conferma.
+7. Lingua: scegli EN, chiudi l'app del tutto e riaprila: resta EN.
+8. Aiuto automatico acceso: in partita, fermo per 2 minuti, si evidenzia una coppia. Da guardare: se si resta 2 minuti in ⚙️, si sente comunque il suono dell'aiuto?
+Atteso: ogni voce ha l'effetto descritto senza riavviare l'app. Automatizzabile: in parte (i `testID` `switch-*`, `volume-*`, `lang-btn-*`; suono e vibrazione no).
+
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.
