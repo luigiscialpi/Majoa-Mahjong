@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, Dimensions } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { playRandomSession } from '../application/__fixtures__/play';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
@@ -14,7 +14,8 @@ import type { GameState } from '../domain/gameState';
 import { legacyLevels, toSpec } from '../infrastructure/content/legacyLevels';
 import { equalFreeTiles } from './equalTiles';
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
-import { SettingsProvider } from './SettingsProvider';
+import { SettingsProvider, useSettings } from './SettingsProvider';
+import { barFace } from './barFace';
 import { LanguageProvider, locale, t, type Language } from '../infrastructure/i18n';
 import en from '../infrastructure/i18n/locales/en';
 import { GameScreen, NO_MATCH_MS, type GameScreenProps } from './GameScreen';
@@ -1352,3 +1353,37 @@ describe('GameScreen: evidenzia-uguali', () => {
 });
 
 const formatTimeOf = (session: Session) => `${Math.floor(session.seconds / 60)}:${String(session.seconds % 60).padStart(2, '0')}`;
+
+describe('GameScreen: barra ingrandita, testi grandi e tempo cambiati in partita', () => {
+  test('la barra riceve la faccia calcolata sulla finestra', async () => {
+    await mount(1, 'normal', { settings: { ...DEFAULT_SETTINGS, selectedBar: true } });
+    const { width, height } = Dimensions.get('window');
+    const spec = toSpec(legacyLevels[0]);
+    expect((bar() as unknown as { face: unknown }).face).toEqual(barFace(spec.cells, width, height, spec.groupSize));
+  });
+
+  test.each([[false, 17], [true, 21]])('testi grandi %s: titolo di %i', async (bigUi, size) => {
+    await mount(1, 'normal', { settings: { ...DEFAULT_SETTINGS, bigUi } });
+    expect(StyleSheet.flatten(screen.getByText('Livello 1').props.style).fontSize).toBe(size);
+  });
+
+  test('accendere «Senza pressione del tempo» a partita avviata toglie subito il cronometro', async () => {
+    let update!: ReturnType<typeof useSettings>['updateSetting'];
+    function Probe() {
+      update = useSettings().updateSetting;
+      return null;
+    }
+    await render(
+      <LanguageProvider initial="it">
+        <SettingsProvider initial={DEFAULT_SETTINGS}>
+          <Probe />
+          <GameScreen level={legacyLevels[0]} profile="normal" onExit={jest.fn()} store={createMemorySaveStore()} progress={newProgress()} onProgress={jest.fn()} />
+        </SettingsProvider>
+      </LanguageProvider>,
+    );
+    layout();
+    expect(screen.getByTestId('timer')).toBeOnTheScreen();
+    await act(async () => update('noTimeLimit', true));
+    expect(screen.queryByTestId('timer')).toBeNull();
+  });
+});

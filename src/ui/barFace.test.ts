@@ -28,3 +28,16 @@ test('su un telefono comune la casella è più grande della tessera del tavolo (
   }
   expect(exact).toBeGreaterThan(70);
 });
+
+test('con tessere piccole la casella resta di 42 × 54', () => {
+  const cells = cellsOf(9);
+  expect(boardMetrics(cells, gameColumn(200, 800).w, Infinity).tw * BAR_SCALE).toBeLessThan(MINI_FACE.w);
+  expect(barFace(cells, 200, 800, 2)).toEqual({ w: MINI_FACE.w, h: MINI_FACE.h });
+});
+
+test('su una finestra stretta e alta comanda la larghezza dello schermo', () => {
+  const cells = cellsOf(0);
+  const byWidth = (320 - 48 - 6 * 3) / 3;
+  expect(boardMetrics(cells, gameColumn(320, 1200).w, Infinity).tw * BAR_SCALE).toBeGreaterThan(byWidth);
+  expect(barFace(cells, 320, 1200, 3).w).toBe(Math.round(byWidth));
+});

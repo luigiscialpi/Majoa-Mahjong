@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { GiftDialog } from './GiftDialog';
 import { SettingsProvider } from './SettingsProvider';
 import { LanguageProvider } from '../infrastructure/i18n';
+import { StyleSheet } from 'react-native';
+import { DEFAULT_SETTINGS } from '../domain/settings';
 import { getSoundService } from '../infrastructure/audio/soundService';
 
 describe('GiftDialog', () => {
@@ -47,4 +49,15 @@ describe('GiftDialog', () => {
 
     expect(screen.getByLabelText('regalo')).toBeTruthy();
   });
+});
+
+test.each([[false, false], [true, true]])('testi grandi %s: testo del regalo ingrandito %s', async (bigUi, big) => {
+  await render(
+    <LanguageProvider initial="it">
+      <SettingsProvider initial={{ ...DEFAULT_SETTINGS, bigUi }}>
+        <GiftDialog title="Regalo" body="Descrizione" onClose={() => {}} />
+      </SettingsProvider>
+    </LanguageProvider>,
+  );
+  expect(StyleSheet.flatten(screen.getByTestId('gift-body').props.style).fontSize === 18.5).toBe(big);
 });
