@@ -4,7 +4,8 @@ import { createMemorySettingsStore } from '../application/settingsStore';
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
 import { PROFILES } from '../domain/profile';
 import { LanguageProvider, locale } from '../infrastructure/i18n';
-import { getSoundService } from '../infrastructure/audio/soundService';
+import { createFakeSoundService } from '../infrastructure/audio/fakeSoundService';
+import { getSoundService, setSoundService } from '../infrastructure/audio/soundService';
 import { SettingsProvider } from './SettingsProvider';
 import { SettingsScreen } from './SettingsScreen';
 
@@ -303,5 +304,48 @@ describe('lingua e testi grandi', () => {
     const size = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
     expect(size('Testi e pulsanti più grandi')).toBe(label);
     expect(size('Il cronometro è nascosto e le stelle non dipendono più dal tempo')).toBe(hint);
+  });
+});
+
+describe('suono e vibrazione di conferma', () => {
+  afterEach(() => setSoundService(null));
+
+  // Lo stato del servizio nell'istante del feedback, non dopo il render
+  function spy() {
+    const { service } = createFakeSoundService();
+    let volume = 1;
+    const log: string[] = [];
+    service.setVolume = (v) => {
+      volume = v;
+    };
+    service.play = () => log.push(`suono acceso=${service.isSoundEnabled()}`);
+    service.playMatch = () => log.push(`volume=${volume}`);
+    service.haptic = () => log.push(`vibra accesa=${service.isHapticsEnabled()}`);
+    setSoundService(service);
+    return log;
+  }
+
+  test('il volume scelto vale già per il suono di prova', async () => {
+    const log = spy();
+    await renderSettings({ ...DEFAULT_SETTINGS });
+    await act(async () => fireEvent.press(screen.getByTestId('volume-25')));
+    expect(log).toEqual(['volume=0.25']);
+  });
+
+  test.each([
+    ['switch-sound', { sound: false }, 'suono acceso=true'],
+    ['switch-vib', { vibration: false }, 'vibra accesa=true'],
+  ] as const)('riaccendendo %s si ha subito la conferma', async (id, off, expected) => {
+    const log = spy();
+    await renderSettings({ ...DEFAULT_SETTINGS, ...off });
+    await act(async () => fireEvent(screen.getByTestId(id), 'valueChange', true));
+    expect(log).toEqual([expected]);
+  });
+
+  test('dopo il ripristino il suono è di nuovo acceso', async () => {
+    const log = spy();
+    await renderSettings({ ...DEFAULT_SETTINGS, sound: false });
+    await act(async () => fireEvent.press(screen.getByTestId('btn-reset-settings')));
+    expect(log).toEqual(['suono acceso=true']);
   });
 });

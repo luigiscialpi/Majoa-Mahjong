@@ -29,6 +29,13 @@ export function useBigUi(): boolean {
   return effectiveSettings(useSettings().settings).bigUi;
 }
 
+function applyAudio({ sound, volume, vibration }: Settings): void {
+  const soundService = getSoundService();
+  soundService.setSoundEnabled(sound);
+  soundService.setVolume(volume / 100);
+  soundService.setHapticsEnabled(vibration);
+}
+
 export type SettingsProviderProps = {
   children: ReactNode;
   store?: SettingsStore;
@@ -72,13 +79,9 @@ export function SettingsProvider({ children, store: propStore, open, initial }: 
     };
   }, [store]);
 
-  // Sincronizzazione con il servizio audio e vibrazione di sistema
-  useEffect(() => {
-    const soundService = getSoundService();
-    soundService.setSoundEnabled(settings.sound);
-    soundService.setVolume(settings.volume / 100);
-    soundService.setHapticsEnabled(settings.vibration);
-  }, [settings.sound, settings.volume, settings.vibration]);
+  // Audio e vibrazione seguono le impostazioni caricate; a ogni scelta si applicano anche subito (`applyAudio`),
+  // così il suono di conferma suonato nello stesso tocco usa già il valore nuovo, come nell'originale
+  useEffect(() => applyAudio(settings), [settings]);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -87,6 +90,7 @@ export function SettingsProvider({ children, store: propStore, open, initial }: 
     async <K extends keyof Settings>(key: K, value: Settings[K]) => {
       const next = { ...settingsRef.current, [key]: value };
       settingsRef.current = next;
+      applyAudio(next);
       setSettings(next);
       if (store) {
         await store.saveSettings(next);
@@ -96,6 +100,8 @@ export function SettingsProvider({ children, store: propStore, open, initial }: 
   );
 
   const resetSettings = useCallback(async () => {
+    settingsRef.current = DEFAULT_SETTINGS;
+    applyAudio(DEFAULT_SETTINGS);
     setSettings(DEFAULT_SETTINGS);
     if (store) {
       await store.resetSettings();
