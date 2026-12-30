@@ -152,6 +152,7 @@ Quasi completa: passi 1–3 e 5–6 provati il 7 dic 2026 su Samsung Galaxy A36 
 4. Mascotte (finestra regalo e Impostazioni): il medaglione mostra la mascotte, non un cerchio vuoto.
 5. In partita: gli avvisi di testo mostrano il testo, su fondo scuro con gli angoli arrotondati.
 6. Memory (P8, passo 7): le carte girate mostrano il disegno.
+7. Dettaglio di un'isola con almeno una stella: sotto «★ x / y» la barra di avanzamento mostra il tratto dorato, non solo il binario scuro (`progressTrack` di `LevelPicker`). Da fare: questo passo non è ancora stato provato.
 Atteso: nessuna di queste viste appare vuota o bianca. Automatizzabile: no (serve guardare lo screenshot).
 
 ### P17. Fondo di cartone del Pezzo mancante (patch 0229)
