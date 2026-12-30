@@ -482,6 +482,7 @@ describe('uscita', () => {
     await press(jarId(c.b));
     await press('jars-undo');
     await press('jars-back');
+    await press('jars-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
   });

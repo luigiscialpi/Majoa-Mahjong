@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PUZZLE_HINTS } from '../domain/puzzles';
 import { useTranslation } from '../infrastructure/i18n';
 import { Button } from './Button';
+import { ConfirmDialog } from './ConfirmDialog';
 import { FeltBackground } from './FeltBackground';
 import { GiftDialog } from './GiftDialog';
 import { colors } from './theme/colors';
@@ -64,6 +65,18 @@ export function PuzzleFrame({ prefix, title, session, info, infoTestID, hintsUse
         </View>
         {children}
       </View>
+      {session.asking ? (
+        <ConfirmDialog
+          title={t('pzLeaveTitle')}
+          body={t('pzLeaveBody')}
+          onDismiss={session.stay}
+          testID={`${prefix}-leave`}
+          actions={[
+            { label: t('exitAppStay'), primary: true, onPress: session.stay, testID: `${prefix}-leave-stay` },
+            { label: t('exitAppConfirm'), onPress: () => void session.leave(), testID: `${prefix}-leave-confirm` },
+          ]}
+        />
+      ) : null}
       {result ? (
         <GiftDialog
           title={t('pzWinTitle')}

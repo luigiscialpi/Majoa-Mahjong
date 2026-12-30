@@ -321,6 +321,7 @@ describe('uscita', () => {
     const { store } = await setup(3);
     await press(cell(route[1]));
     await press('maze-back');
+    await press('maze-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
   });

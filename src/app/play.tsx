@@ -1,9 +1,11 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GameScreen } from '../ui/GameScreen';
 import { parsePlayParams } from '../ui/playParams';
 import { useSaves } from '../ui/SaveProvider';
+import { useSettings } from '../ui/SettingsProvider';
 import { useTranslation } from '../infrastructure/i18n';
 import { campaignIslandsForProgress } from '../infrastructure/content/campaignLevels';
 import { legacyIslands } from '../infrastructure/content/legacyIslands';
@@ -18,6 +20,15 @@ export default function Play() {
   const router = useRouter();
   const { store, home, setProgress } = useSaves();
   const { t } = useTranslation();
+  const { settings } = useSettings();
+  // La partita coperta da un'altra schermata (le Impostazioni) ferma il tempo e si salva
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const islands = home.progress.ok ? campaignIslandsForProgress(home.progress.value) : legacyIslands;
   const exit = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const resuming = params.resume === '1' && home.resume.kind === 'ready' ? home.resume : null;
@@ -39,7 +50,7 @@ export default function Play() {
       </View>
     );
   }
-  return <GameScreen level={level} profile={profile} onExit={exit} store={store} progress={home.progress.value} onProgress={setProgress} resume={resuming?.session} islands={islands} onOpenSettings={() => router.push('/settings')} />;
+  return <GameScreen level={level} profile={profile} onExit={exit} store={store} progress={home.progress.value} onProgress={setProgress} resume={resuming?.session} islands={islands} isFocused={focused} onNext={(id) => router.replace(`/play?level=${id}&profile=${settings.defaultProfile}`)} onOpenSettings={() => router.push('/game-settings')} />;
 }
 
 const styles = StyleSheet.create({

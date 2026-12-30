@@ -345,6 +345,7 @@ describe('uscita', () => {
     await screen.findByTestId(cell(0));
     await press(cell(start.board.findIndex((_, i) => isNextToBlank(start, i))));
     await press('sliding-back');
+    await press('sliding-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
     expect(onExit).toHaveBeenCalledTimes(1);

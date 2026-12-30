@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { serializeProgress } from '../application/progressCodec';
 import { createMemorySaveStore, type SaveStore } from '../application/saveStore';
@@ -242,7 +242,83 @@ describe('uscita', () => {
     const { store } = await setup();
     await press(dot(0));
     await press('dots-back');
+    await press('dots-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
+  });
+});
+
+describe('conferma all\'uscita (vale per tutti i rompicapi: `PuzzleFrame` e `usePuzzleSession`)', () => {
+  test('dopo una mossa ‹ chiede conferma e non esce', async () => {
+    const { onExit } = await setup();
+    await press(dot(0));
+    await press('dots-back');
+    expect(screen.getByTestId('dots-leave')).toBeTruthy();
+    expect(screen.getByText('Uscire dal rompicapo?')).toBeTruthy();
+    expect(screen.getByText('La partita si perde e la ✨ spesa non torna.')).toBeTruthy();
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  test('«Resta» chiude il dialogo e la partita continua da dov\'era', async () => {
+    const { onExit } = await setup();
+    await press(dot(0));
+    await press('dots-back');
+    await press('dots-leave-stay');
+    expect(screen.queryByTestId('dots-leave')).toBeNull();
+    expect(info()).toBe('Puntino 2/14');
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  test('«Esci» esce una volta sola, senza rendere la ✨', async () => {
+    const { store, onExit } = await setup();
+    await press(dot(0));
+    await press('dots-back');
+    await press('dots-leave-confirm');
+    await act(async () => {});
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect((await saved(store)).coins).toBe(2);
+  });
+
+  test('il tasto Indietro di sistema apre lo stesso dialogo', async () => {
+    const spy = jest.spyOn(BackHandler, 'addEventListener');
+    const { onExit } = await setup();
+    await press(dot(0));
+    const handler = spy.mock.calls.filter(([name]) => name === 'hardwareBackPress').at(-1)![1];
+    await act(async () => {
+      (handler as () => unknown)();
+    });
+    expect(screen.getByTestId('dots-leave')).toBeTruthy();
+    expect(onExit).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  test('senza mosse non chiede niente: esce e rende la ✨', async () => {
+    const { store, onExit } = await setup();
+    await press('dots-back');
+    await act(async () => {});
+    expect(screen.queryByTestId('dots-leave')).toBeNull();
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect((await saved(store)).coins).toBe(3);
+  });
+
+  test('a partita vinta si esce senza conferme', async () => {
+    const { onExit } = await setup();
+    await joinAll();
+    await wait(DOTS_WIN_DELAY_MS);
+    await act(async () => {});
+    await press('gift-ok');
+    expect(screen.queryByTestId('dots-leave')).toBeNull();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  test('se l\'ultimo punto arriva prima della risposta, l\'esito prende il posto della domanda', async () => {
+    await setup();
+    await joinAll();
+    await press('dots-back');
+    expect(screen.getByTestId('dots-leave')).toBeTruthy();
+    await wait(DOTS_WIN_DELAY_MS);
+    await act(async () => {});
+    expect(screen.queryByTestId('dots-leave')).toBeNull();
+    expect(screen.getByTestId('gift-body')).toBeTruthy();
   });
 });

@@ -17,6 +17,7 @@ import type { IslandInfo, Progress } from '../domain/progress';
 import { blockersOf } from '../domain/geometry';
 import { contrastOf, effectiveSettings } from '../domain/settings';
 import { useSettings } from './SettingsProvider';
+import { nextLevelInIsland } from './nextLevel';
 import { STAR_TYPE, type GenError, type Result } from '../domain/types';
 import { legacyIslands, trisLevelIds } from '../infrastructure/content/legacyIslands';
 import { designOf, levelPalette, type Palette } from '../infrastructure/content/legacyThemes';
@@ -70,13 +71,17 @@ export type GameScreenProps = {
   islands?: readonly IslandInfo[];
   /** Apre la schermata delle impostazioni. */
   onOpenSettings?: () => void;
+  /** `false` quando un'altra schermata copre la partita: il tempo si ferma e la partita si salva. */
+  isFocused?: boolean;
+  /** Avvia il livello dato, dal pulsante della vittoria; senza, il pulsante non c'è. */
+  onNext?: (levelId: number) => void;
 };
 
 /**
  * Schermata di gioco di un livello: carica i disegni, sceglie un seme nuovo a ogni partita e ricomincia a richiesta. La
- * partita si salva da sola (`docs/salvataggi.md`) e il tempo corre solo con l'app in primo piano.
+ * partita si salva da sola (`docs/salvataggi.md`) e il tempo corre solo con la partita davanti (app in primo piano e schermata non coperta).
  */
-export function GameScreen({ level, profile, onExit, store, progress, onProgress, resume, islands = legacyIslands, onOpenSettings }: GameScreenProps) {
+export function GameScreen({ level, profile, onExit, store, progress, onProgress, resume, islands = legacyIslands, onOpenSettings, isFocused = true, onNext }: GameScreenProps) {
   const [attempt, setAttempt] = useState(0);
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -119,6 +124,8 @@ export function GameScreen({ level, profile, onExit, store, progress, onProgress
       onRestart={() => setAttempt((a) => a + 1)}
       onExit={onExit}
       onOpenSettings={onOpenSettings}
+      isFocused={isFocused}
+      onNext={onNext}
     />
   );
 }
@@ -149,12 +156,14 @@ type RoundViewProps = {
   onRestart: () => void;
   onExit: () => void;
   onOpenSettings?: () => void;
+  isFocused: boolean;
+  onNext?: (levelId: number) => void;
 };
 
 /** La causa di un errore di salvataggio va nei log (`adb logcat`, tag ReactNativeJS): l'avviso a schermo non la mostra. */
 const logSaveError = (error: SaveError) => console.warn(`Autosalvataggio non riuscito: ${JSON.stringify(error)}`);
 
-function RoundView({ level, profile, palette, svgs, initial, store, progress, onProgress, islands, onRestart, onExit, onOpenSettings }: RoundViewProps) {
+function RoundView({ level, profile, palette, svgs, initial, store, progress, onProgress, islands, onRestart, onExit, onOpenSettings, isFocused, onNext }: RoundViewProps) {
   const [round, dispatch] = useReducer(reduceRound, initial);
   const { session } = round;
   const game = session.game;
@@ -168,6 +177,7 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
   const [trouble, setTrouble] = useState(false);
   const [progressNotSaved, setProgressNotSaved] = useState(false);
   const appActive = useAppActive();
+  const visible = appActive && isFocused;
   const autosaver = useMemo(() => createAutosaver(store, level.id, setTrouble, logSaveError), [store, level.id]);
   const progressAtStart = useRef(progress);
   // Chi finisce un'isola il cui seguito si apre con un livello speciale lo sa già dalla scheda di vittoria
@@ -192,12 +202,12 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
     return () => clearTimeout(id);
   }, [view.key, view.removing.size]);
 
-  // Tempo di gioco: corre solo con l'app in primo piano.
+  // Tempo di gioco: corre solo con la partita davanti.
   useEffect(() => {
-    if (session.phase !== 'playing' || !appActive) return;
+    if (session.phase !== 'playing' || !visible) return;
     const id = setInterval(() => dispatch({ type: 'tick' }), 1000);
     return () => clearInterval(id);
-  }, [session.phase, appActive]);
+  }, [session.phase, visible]);
 
   // Salvataggio automatico: a ogni azione che entra negli eventi (mossa, aiuto, annulla, rimescolo) e quando l'app va in
   // secondo piano, con il tempo trascorso. Non a partita vinta o bloccata: la chiusura è qui sotto.
@@ -208,14 +218,17 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
     void autosaver.save(session);
   }, [session, autosaver]);
   useEffect(() => {
-    if (appActive || session.phase !== 'playing') return;
+    if (visible || session.phase !== 'playing') return;
     savedEvents.current = session.events;
     void autosaver.save(session);
-  }, [appActive, session, autosaver]);
+  }, [visible, session, autosaver]);
 
   // Fine partita, anche se la partita ricostruita era già finita: la vittoria registra i progressi e cancella la partita
   // salvata in un'unica scrittura; il blocco cancella la partita salvata.
   const closed = useRef(false);
+  // Il livello dopo parte solo a vittoria registrata: prima, i progressi nuovi potrebbero non esserci ancora
+  const [recorded, setRecorded] = useState(false);
+  const nextLevel = useMemo(() => nextLevelInIsland(level.id, islands), [level.id, islands]);
   useEffect(() => {
     if (closed.current) return;
     if (session.phase === 'won') {
@@ -223,6 +236,7 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
       void finishWin(store, progress, session, level.id, islands, levelSignature(level)).then((done) => {
         onProgress(done.progress);
         setProgressNotSaved(!done.saved.ok);
+        setRecorded(true);
       });
     } else if (session.phase === 'dead') {
       closed.current = true;
@@ -524,6 +538,9 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
               </Text>
             ) : null}
             {progressNotSaved ? <Text style={styles.overlayWarning}>{tl('progressSaveTrouble')}</Text> : null}
+            {nextLevel !== null && onNext ? (
+              <Button label={`${tl('nextLevel', { n: displayLevelNumber(islands, nextLevel) })} ▶`} kind="primary" disabled={!recorded} onPress={() => onNext(nextLevel)} testID="btn-next" />
+            ) : null}
             <OverlayButtons onRestart={onRestart} onExit={onExit} restartLabel={tl('again')} />
           </Overlay>
         ) : null}

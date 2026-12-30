@@ -357,6 +357,7 @@ describe('uscita', () => {
     const { store } = await setup(3);
     await press(cell(equalCells(easy)[0]));
     await press('differences-back');
+    await press('differences-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
   });
@@ -365,6 +366,7 @@ describe('uscita', () => {
     const { store } = await setup(3);
     await press(cell(easy.differences[0].cell));
     await press('differences-back');
+    await press('differences-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
   });

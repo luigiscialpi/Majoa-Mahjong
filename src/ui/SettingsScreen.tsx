@@ -116,7 +116,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
         {/* Intestazione */}
         <View style={styles.header}>
           {onBack ? (
-            <Pressable onPress={onBack} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('backToLevels')} testID="btn-settings-back">
+            <Pressable onPress={onBack} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('backToGame')} testID="btn-settings-back">
               <Text style={styles.backText}>‹</Text>
             </Pressable>
           ) : (

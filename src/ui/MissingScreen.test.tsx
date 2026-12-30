@@ -556,6 +556,7 @@ describe('uscita', () => {
     const q0 = easy.questions[0];
     await press(option(correct ? q0.correct : wrongOf(q0)));
     await press('missingPiece-back');
+    await press('missingPiece-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
     expect(onExit).toHaveBeenCalledTimes(1);

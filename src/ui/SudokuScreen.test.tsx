@@ -446,6 +446,7 @@ describe('uscita', () => {
     await press(cell(blanks[0]));
     await press(pick(wrongValue(blanks[0])));
     await press('sudoku-back');
+    await press('sudoku-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
     expect(onExit).toHaveBeenCalledTimes(1);

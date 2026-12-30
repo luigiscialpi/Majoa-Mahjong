@@ -452,6 +452,7 @@ describe('uscita', () => {
     await press(card(a));
     await press(card(b));
     await press('memory-back');
+    await press('memory-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
     expect(onExit).toHaveBeenCalledTimes(1);

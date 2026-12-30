@@ -29,8 +29,14 @@ export type PuzzleSession = {
   result: PuzzleFinished | null;
   /** Registra la vittoria con le stelle del gioco (prima dell'aiuto) e se è stato usato un aiuto; vale una volta sola. */
   finish: (stars: Stars, usedHint: boolean) => void;
-  /** Esce: con `canRefund` rende prima la ✨ e la scrive. Vale una volta sola. */
+  /** Chiede di uscire (‹, Indietro, chiusura dell'esito): se si perderebbe una partita già pagata e cominciata, prima chiede conferma. */
   exit: () => Promise<void>;
+  /** `true` mentre si aspetta la conferma: la cornice mostra il dialogo. */
+  asking: boolean;
+  /** Chiude il dialogo: si resta nella partita. */
+  stay: () => void;
+  /** Esce davvero: con `canRefund` rende prima la ✨ e la scrive. Vale una volta sola. */
+  leave: () => Promise<void>;
   /** Suoni e vibrazioni; `start` suona da solo quando la partita parte. */
   audio: PuzzleAudio;
 };
@@ -46,6 +52,7 @@ export function usePuzzleSession({ id, difficulty, store, progress, onProgress, 
   const begun = useRef(false);
   const finished = useRef(false);
   const left = useRef(false);
+  const [asking, setAsking] = useState(false);
   const audio = usePuzzleAudio(phase);
 
   useEffect(() => {
@@ -73,7 +80,7 @@ export function usePuzzleSession({ id, difficulty, store, progress, onProgress, 
     [store, current, id, difficulty, onProgress],
   );
 
-  const exit = useCallback(async () => {
+  const leave = useCallback(async () => {
     if (left.current) return;
     left.current = true;
     if (phase === 'playing' && canRefund) {
@@ -83,6 +90,13 @@ export function usePuzzleSession({ id, difficulty, store, progress, onProgress, 
     onExit();
   }, [phase, canRefund, store, current, onProgress, onExit]);
 
+  const exit = useCallback(async () => {
+    // Con una mossa fatta la ✨ non torna e la partita non si salva: un Indietro per sbaglio non deve bastare
+    if (phase === 'playing' && !canRefund && !finished.current) setAsking(true);
+    else await leave();
+  }, [phase, canRefund, leave]);
+  const stay = useCallback(() => setAsking(false), []);
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       void exit();
@@ -91,5 +105,6 @@ export function usePuzzleSession({ id, difficulty, store, progress, onProgress, 
     return () => subscription.remove();
   }, [exit]);
 
-  return { phase, coins: current.coins, result, finish, exit, audio };
+  // se intanto la partita è stata vinta non c'è più niente da confermare
+  return { phase, coins: current.coins, result, finish, exit, asking: asking && !result, stay, leave, audio };
 }

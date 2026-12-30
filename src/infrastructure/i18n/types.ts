@@ -82,6 +82,9 @@ export type Locale = {
   /** Carta di un rompicapo (nome per chi usa il lettore di schermo) e ritorno alla sala dei giochi. */
   pzCard: string;
   backToGames: string;
+  backToGame: string;
+  pzLeaveTitle: string;
+  pzLeaveBody: string;
   setAria: string;
   sgApp: string;
   slBg: string;

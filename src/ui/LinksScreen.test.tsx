@@ -324,6 +324,7 @@ describe('uscita', () => {
     const { store } = await setup();
     await drag([easy.paths[0][0]]);
     await press('links-back');
+    await press('links-leave-confirm');
     await act(async () => {});
     expect((await saved(store)).coins).toBe(2);
   });

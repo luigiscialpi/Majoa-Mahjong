@@ -584,6 +584,26 @@ describe('GameScreen: salvataggi', () => {
       expect(texts()).toContain('0:05');
     });
 
+    test('coperta da un\'altra schermata il tempo si ferma e la partita si salva; scoperta riparte', async () => {
+      const store = createMemorySaveStore();
+      const screenOf = (isFocused: boolean) => (
+        <LanguageProvider initial="it">
+          <GameScreen level={legacyLevels[0]} profile="normal" onExit={jest.fn()} store={store} progress={newProgress()} onProgress={jest.fn()} isFocused={isFocused} />
+        </LanguageProvider>
+      );
+      const view = await render(screenOf(true));
+      layout();
+      advance(3000);
+      await view.rerender(screenOf(false));
+      await flush();
+      expect((await savedGame(store))!.seconds).toBe(3);
+      advance(10000);
+      expect(texts()).toContain('0:03');
+      await view.rerender(screenOf(true));
+      advance(2000);
+      expect(texts()).toContain('0:05');
+    });
+
     test("smontando la schermata si smette di ascoltare lo stato dell'app", async () => {
       const { unmount } = await mount(1);
       expect(handlers).toHaveLength(1);
@@ -664,6 +684,40 @@ describe('GameScreen: salvataggi', () => {
       if (coins > 0) expect(texts()).toContain(`+${coins}`);
       expect(texts()).not.toContain('Nuovo record!');
       expect(texts()).not.toContain('Non riesco a salvare');
+    });
+
+    describe('il pulsante «Livello N ▶»', () => {
+      async function win(extra: Partial<GameScreenProps> = {}) {
+        const view = await mount(1, 'normal', extra);
+        playToEnd();
+        await flush();
+        return view;
+      }
+
+      test('avvia il livello dopo della stessa isola', async () => {
+        const onNext = jest.fn();
+        await win({ onNext });
+        expect(texts()).toContain('Livello 2 ▶');
+        press('btn-next');
+        expect(onNext).toHaveBeenCalledWith(2);
+      });
+
+      test('resta spento finché la vittoria non è registrata', async () => {
+        const store = createMemorySaveStore();
+        await win({ onNext: jest.fn(), store: { ...store, finishGame: () => new Promise<never>(() => {}) } });
+        expect(screen.getByTestId('btn-next').props.accessibilityState.disabled).toBe(true);
+      });
+
+      test('a fine isola non c\'è: si torna alla mappa, come nell\'originale', async () => {
+        await win({ onNext: jest.fn(), islands: [{ id: 'prologue', levelIds: [1], gift: 0 }, { id: 'animals', levelIds: [2, 3], gift: 0 }] });
+        expect(screen.queryByTestId('btn-next')).toBeNull();
+        expect(screen.getByTestId('btn-levels')).toBeOnTheScreen();
+      });
+
+      test('senza chi lo avvia il pulsante non c\'è', async () => {
+        await win();
+        expect(screen.queryByTestId('btn-next')).toBeNull();
+      });
     });
 
     test('in Modalità comoda la firma è comunque quella del livello (la disposizione cambia, il livello no)', async () => {
