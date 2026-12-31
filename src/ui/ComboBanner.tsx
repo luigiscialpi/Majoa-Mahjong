@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Text } from './AppText';
 import { COMBO_BANNER_MS, COMBO_BANNER_TOP, bannerFrame } from './effects';
 import { MascotMedallion } from './MascotMedallion';
 import { fontFamilies } from './theme/typography';

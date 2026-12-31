@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
 import type { PuzzleDifficulty } from '../domain/puzzles';
@@ -138,7 +139,7 @@ export function WordSearchScreen({ difficulty, store, progress, onProgress, onEx
                   ]}
                   testID={`wordSearch-cell-${index}`}
                 >
-                  <Text style={styles.letter}>{letter}</Text>
+                  <Text fixed style={styles.letter}>{letter}</Text>
                   {hinted ? <View style={styles.hintRing} pointerEvents="none" testID={`wordSearch-hint-${index}`} /> : null}
                 </Pressable>
               );

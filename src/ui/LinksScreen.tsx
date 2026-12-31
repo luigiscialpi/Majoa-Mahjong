@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import {
   LINKS_HINT_MS,
@@ -135,7 +136,7 @@ export function LinksScreen({ difficulty, store, progress, onProgress, onExit, s
                         <MiniTile slot={game.designs[pair]} svgs={svgs ?? []} palette={palette} width={art} height={art} flat testID={`links-animal-${i}`} />
                       </>
                     ) : owner !== undefined ? (
-                      <Text style={[styles.dot, { color: LINK_COLORS[owner % LINK_COLORS.length] }]} testID={`links-dot-${i}`}>
+                      <Text fixed style={[styles.dot, { color: LINK_COLORS[owner % LINK_COLORS.length] }]} testID={`links-dot-${i}`}>
                         ●
                       </Text>
                     ) : null}

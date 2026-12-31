@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { campaignIslandsForProgress } from '../../infrastructure/content/campaignLevels';
 import { useTranslation } from '../../infrastructure/i18n';
 import { AlbumScreen } from '../../ui/AlbumScreen';

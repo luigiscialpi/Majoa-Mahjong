@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/AppText';
 import { PUZZLE_DIFFICULTIES, type PuzzleDifficulty } from '../domain/puzzles';
 import { useTranslation } from '../infrastructure/i18n';
 import { DifferencesScreen } from '../ui/DifferencesScreen';

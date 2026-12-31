@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
 import { planStart, type Home, type ResumeInfo } from '../application/saveFlow';
 import type { SaveStore } from '../application/saveStore';
 import type { Profile } from '../domain/profile';

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { loadHome, type Home } from '../application/saveFlow';
 import { campaignSignatures } from '../infrastructure/content/campaignLevels';
 import type { SaveStore } from '../application/saveStore';

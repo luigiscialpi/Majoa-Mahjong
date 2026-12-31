@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { useTranslation } from '../infrastructure/i18n';
 import type { IntroEntry } from '../infrastructure/i18n/types';
 import { ConfirmDialog } from './ConfirmDialog';

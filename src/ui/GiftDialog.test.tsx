@@ -59,5 +59,5 @@ test.each([[false, false], [true, true]])('testi grandi %s: testo del regalo ing
       </SettingsProvider>
     </LanguageProvider>,
   );
-  expect(StyleSheet.flatten(screen.getByTestId('gift-body').props.style).fontSize === 18.5).toBe(big);
+  expect(StyleSheet.flatten(screen.getByTestId('gift-body').props.style).fontSize === 19).toBe(big);
 });

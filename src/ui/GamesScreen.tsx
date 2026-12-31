@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
 import type { Progress } from '../domain/progress';
 import { PUZZLE_COST, PUZZLE_DIFFICULTIES, PUZZLE_IDS, puzzleKey, type PuzzleDifficulty, type PuzzleId } from '../domain/puzzles';
 import { getSoundService } from '../infrastructure/audio/soundService';

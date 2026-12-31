@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, useWindowDimensions } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
 import { reduceRound, resumeRound, startRound, type Round } from '../application/round';
 import { finaleOf } from '../application/finale';
 import { createAutosaver, finishWin, prepareWin } from '../application/saveFlow';
@@ -438,8 +439,8 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
             <Text style={[styles.backText, contrast.high ? { color: HC_UI.ink } : null]}>‹</Text>
           </Pressable>
           <View style={styles.headerCenter}>
-            <Text style={[styles.title, big && styles.titleBig, contrast.high ? { color: HC_UI.ink } : null]}>{tl('level', { n: visibleLevelNumber })}</Text>
-            <Text style={[styles.subtitle, big && styles.subtitleBig, contrast.high ? { color: HC_UI.inkSoft } : null]}>
+            <Text style={[styles.title, contrast.high ? { color: HC_UI.ink } : null]}>{tl('level', { n: visibleLevelNumber })}</Text>
+            <Text style={[styles.subtitle, contrast.high ? { color: HC_UI.inkSoft } : null]}>
               {tl(PROFILE_KEYS[profile])} · {game.remaining} {tl('pairs')}{total > 0 ? ` · ${tl('goldLbl', { a: got, b: total })}` : ''}
             </Text>
           </View>
@@ -531,10 +532,10 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
               <WinStars stars={session.outcome.stars} color={palette[2]} animated={fxOn} />
               {victoryRewards && victoryRewards.coins > 0 ? <WinCoinReward coins={victoryRewards.coins} animated={fxOn} /> : null}
             </View>
-            {session.noTimePressure ? null : <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('winTime', { t: formatTime(session.outcome.seconds) })}</Text>}
+            {session.noTimePressure ? null : <Text style={styles.overlayLine}>{tl('winTime', { t: formatTime(session.outcome.seconds) })}</Text>}
             {victoryRewards?.newRecord ? <Text style={styles.overlayRecord}>{tl('winNewRecord')}</Text> : null}
-            <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('winAids', { n: session.outcome.aidsUsed })}</Text>
-            {session.outcome.goldTotal > 0 ? <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('winGold', { a: session.outcome.gold, b: session.outcome.goldTotal })}</Text> : null}
+            <Text style={styles.overlayLine}>{tl('winAids', { n: session.outcome.aidsUsed })}</Text>
+            {session.outcome.goldTotal > 0 ? <Text style={styles.overlayLine}>{tl('winGold', { a: session.outcome.gold, b: session.outcome.goldTotal })}</Text> : null}
             {victoryRewards?.gifts.map((island) => (
               <Text key={island.id} style={styles.overlayReward}>
                 {tl('giftIsland', { name: islandName(island.id, tl), n: island.gift })}
@@ -556,7 +557,7 @@ function RoundView({ level, profile, palette, svgs, initial, store, progress, on
         {session.phase === 'dead' ? (
           <Overlay>
             <Text style={styles.overlayTitle}>{tl('deadTitle')}</Text>
-            <Text style={[styles.overlayLine, big && styles.overlayLineBig]}>{tl('deadText')}</Text>
+            <Text style={styles.overlayLine}>{tl('deadText')}</Text>
             <OverlayButtons onRestart={onRestart} onExit={onExit} restartLabel={tl('deadRestart')} />
           </Overlay>
         ) : null}
@@ -627,8 +628,8 @@ function AidButton({ label, icon, left, onPress, testID, bigUi, highContrast }: 
   return (
     <Pressable onPress={onPress} style={[styles.aid, bigUi ? styles.aidBig : null, empty ? styles.aidEmpty : null, highContrast ? { borderWidth: HC_UI.buttonBorderWidth, borderColor: HC_UI.buttonBorder } : null]} accessibilityRole="button" accessibilityLabel={t('aidRemainingAria', { label, n: aidText(left) })} testID={testID}>
       <View style={styles.aidIcon}><AppIcon name={icon} size={bigUi ? 24 : 20} color={highContrast ? HC_UI.ink : undefined} /></View>
-      <Text style={[styles.aidLabel, bigUi ? styles.aidLabelBig : null, highContrast ? { color: HC_UI.inkSoft } : null]}>{label}</Text>
-      <Text style={[styles.aidCount, bigUi ? styles.aidCountBig : null, highContrast ? { color: HC_UI.ink } : null]}>{aidText(left)}</Text>
+      <Text style={[styles.aidLabel, highContrast ? { color: HC_UI.inkSoft } : null]}>{label}</Text>
+      <Text style={[styles.aidCount, highContrast ? { color: HC_UI.ink } : null]}>{aidText(left)}</Text>
     </Pressable>
   );
 }
@@ -657,7 +658,12 @@ function Overlay({ children, behind, animated }: { children: ReactNode; behind?:
   return (
     <View style={styles.overlay}>
       {behind}
-      <Animated.View style={[styles.card, cardStyle]}>{children}</Animated.View>
+      <Animated.View style={[styles.card, cardStyle]}>
+        {/* Il margine interno sta nel contenuto, così trofeo e stelle animati non vengono tagliati dallo scorrimento */}
+        <ScrollView style={styles.cardScroll} contentContainerStyle={styles.cardContent} bounces={false}>
+          {children}
+        </ScrollView>
+      </Animated.View>
     </View>
   );
 }
@@ -800,16 +806,13 @@ const styles = StyleSheet.create({
   aidEmpty: { opacity: 0.45 },
   aidIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   aidLabel: { color: colors.inkSoft, fontSize: 12, marginTop: 2, fontFamily: fontFamilies.body },
-  aidLabelBig: { fontSize: 17 },
   aidCount: { color: colors.ink, fontSize: 16, lineHeight: 20, fontFamily: fontFamilies.title },
-  aidCountBig: { fontSize: 22, lineHeight: 26 },
   // testi ingranditi: `.lv` 17 → 20, `.stat b` 19, righe degli esiti (`.card p`) 17,5
-  titleBig: { fontSize: 21 },
-  subtitleBig: { fontSize: 16 },
   timeBig: { fontSize: 21, width: 76 },
-  overlayLineBig: { fontSize: 18 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 360, borderRadius: 20, backgroundColor: colors.feltB, borderWidth: 2, borderColor: colors.accent, padding: 24, alignItems: 'center', gap: 8 },
+  card: { width: '100%', maxWidth: 360, maxHeight: '100%', borderRadius: 20, backgroundColor: colors.feltB, borderWidth: 2, borderColor: colors.accent },
+  cardScroll: { flexGrow: 0 },
+  cardContent: { padding: 24, alignItems: 'center', gap: 8 },
   overlayTitle: { color: colors.accent, fontSize: 22, fontFamily: fontFamilies.title },
   overlayTrophy: { fontSize: 54, lineHeight: 60 },
   overlayStarsRow: { position: 'relative', width: '100%', height: 48, alignItems: 'center', justifyContent: 'center' },

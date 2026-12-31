@@ -299,7 +299,7 @@ describe('lingua e testi grandi', () => {
     expect((await store.loadSettings()).language).toBe('fr');
   });
 
-  test.each([[false, 16, 13], [true, 19, 17.5]])('testi grandi %s: titolo di %f e spiegazione di %f', async (bigUi, label, hint) => {
+  test.each([[false, 16, 13], [true, 19, 16]])('testi grandi %s: titolo di %f e spiegazione di %f', async (bigUi, label, hint) => {
     await renderSettings({ ...DEFAULT_SETTINGS, bigUi });
     const size = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
     expect(size('Testi e pulsanti più grandi')).toBe(label);

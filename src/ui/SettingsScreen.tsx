@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
 import { MASCOT_IDS, type Mascot } from '../domain/mascot';
 import { PROFILES, type Profile } from '../domain/profile';
 import { BG_PALETTES, TILE_PALETTES, type BgPalette, type TilePalette } from '../domain/settings';
@@ -414,6 +415,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 function MascotItem({ id, selected, onSelect, name }: { id: Mascot; selected: boolean; onSelect: () => void; name: string }) {
   const uri = useMascotUri(id);
 
+  const big = useBigUi();
   return (
     <Pressable
       onPress={onSelect}
@@ -434,7 +436,7 @@ function MascotItem({ id, selected, onSelect, name }: { id: Mascot; selected: bo
           <View style={styles.noneCircle} />
         )}
       </View>
-      <Text style={[styles.mascotName, selected ? styles.mascotNameOn : null]} numberOfLines={1}>
+      <Text style={[styles.mascotName, selected ? styles.mascotNameOn : null]} numberOfLines={big ? 2 : 1}>
         {name}
       </Text>
     </Pressable>
@@ -454,12 +456,11 @@ function SettingSwitchRow({
   onValueChange: (v: boolean) => void;
   testID?: string;
 }) {
-  const big = useBigUi();
   return (
     <View style={styles.switchRow}>
       <View style={styles.labelCol}>
-        <Text style={[styles.rowLabel, big && styles.rowLabelBig]}>{label}</Text>
-        {hint ? <Text style={[styles.rowHint, big && styles.rowHintBig]}>{hint}</Text> : null}
+        <Text style={styles.rowLabel}>{label}</Text>
+        {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
       </View>
       <Switch
         value={value}
@@ -594,8 +595,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.body,
     lineHeight: 18,
   },
-  rowLabelBig: { fontSize: 19 },
-  rowHintBig: { fontSize: 17.5, lineHeight: 23 },
   volumeRow: {
     paddingVertical: 6,
     gap: 8,

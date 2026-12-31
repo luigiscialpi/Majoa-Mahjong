@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import {
   DOTS_HINT_MS,
@@ -126,7 +127,7 @@ export function DotsScreen({ difficulty, store, progress, onProgress, onExit, se
                     },
                   ]}
                 >
-                  <Text style={[styles.number, { fontSize: game.radius * DOT.textScale * scale }]} allowFontScaling={false}>
+                  <Text style={[styles.number, { fontSize: game.radius * DOT.textScale * scale }]} allowFontScaling={false} fixed>
                     {i + 1}
                   </Text>
                 </Pressable>

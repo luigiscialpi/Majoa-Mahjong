@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
 import { starsByErrors, type PuzzleDifficulty } from '../domain/puzzles';
@@ -125,7 +126,7 @@ export function SudokuScreen({ difficulty, store, progress, onProgress, onExit, 
           ))}
           <Cardboard width={pickW} height={pickH} radius={PICK_RADIUS} shadow={PICK_SHADOW}>
             <Pressable onPress={() => pick(-1)} disabled={!playing} style={[styles.pick, { width: pickW, height: pickH }]} accessibilityRole="button" accessibilityLabel={t('pzErase')} testID="sudoku-erase">
-              <Text style={styles.eraseText}>⌫</Text>
+              <Text fixed style={styles.eraseText}>⌫</Text>
             </Pressable>
           </Cardboard>
         </View>

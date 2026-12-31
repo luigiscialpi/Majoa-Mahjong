@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
+import { useBigUi } from './SettingsProvider';
 import { PUZZLE_HINTS } from '../domain/puzzles';
 import { useTranslation } from '../infrastructure/i18n';
 import { Button } from './Button';
@@ -33,6 +36,7 @@ export type PuzzleFrameProps = {
 export function PuzzleFrame({ prefix, title, session, info, infoTestID, hintsUsed, onHint, note, children }: PuzzleFrameProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const big = useBigUi();
   const { phase, result } = session;
 
   if (phase === 'no-coins' || phase === 'failed') {
@@ -46,25 +50,36 @@ export function PuzzleFrame({ prefix, title, session, info, infoTestID, hintsUse
     );
   }
 
+  const padding = { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 };
+  const page = (
+    <>
+      <View style={styles.header}>
+        <Pressable onPress={() => void session.exit()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('backToGames')} testID={`${prefix}-back`}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+        <Text style={styles.title} accessibilityRole="header">{title}</Text>
+        <Text style={styles.coins} testID={`${prefix}-coins`}>{`✨ ${session.coins}`}</Text>
+      </View>
+      <View style={styles.infoRow}>
+        <Text style={styles.info} testID={infoTestID}>{info}</Text>
+        <Button label={t('aidBtn', { n: Math.max(0, PUZZLE_HINTS - hintsUsed) })} onPress={onHint} disabled={phase !== 'playing'} testID={`${prefix}-hint`} />
+      </View>
+      <View style={styles.noteSlot}>
+        {note ? <Text style={styles.note} testID={`${prefix}-note`}>{hintsUsed > 0 ? `${note} · ${t('aidCap')}` : note}</Text> : null}
+      </View>
+      {children}
+    </>
+  );
+
   return (
     <FeltBackground testID={`${prefix}-bg`}>
-      <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => void session.exit()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('backToGames')} testID={`${prefix}-back`}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
-          <Text style={styles.title} accessibilityRole="header">{title}</Text>
-          <Text style={styles.coins} testID={`${prefix}-coins`}>{`✨ ${session.coins}`}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.info} testID={infoTestID}>{info}</Text>
-          <Button label={t('aidBtn', { n: Math.max(0, PUZZLE_HINTS - hintsUsed) })} onPress={onHint} disabled={phase !== 'playing'} testID={`${prefix}-hint`} />
-        </View>
-        <View style={styles.noteSlot}>
-          {note ? <Text style={styles.note} testID={`${prefix}-note`}>{hintsUsed > 0 ? `${note} · ${t('aidCap')}` : note}</Text> : null}
-        </View>
-        {children}
-      </View>
+      {/* Con i testi grandi la cornice è più alta: la pagina scorre invece di tagliare il gioco. Lo `ScrollView` è quello di
+          gesture-handler, che si coordina con i trascinamenti di Labirinto e «Collega le coppie» */}
+      {big ? (
+        <ScrollView contentContainerStyle={[styles.root, styles.grow, padding]}>{page}</ScrollView>
+      ) : (
+        <View style={[styles.root, styles.fill, padding]}>{page}</View>
+      )}
       {session.asking ? (
         <ConfirmDialog
           title={t('pzLeaveTitle')}
@@ -90,7 +105,9 @@ export function PuzzleFrame({ prefix, title, session, info, infoTestID, hintsUse
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 16 },
+  root: { paddingHorizontal: 16 },
+  fill: { flex: 1 },
+  grow: { flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   backBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   backText: { fontSize: 28, color: colors.ink, marginTop: -2 },

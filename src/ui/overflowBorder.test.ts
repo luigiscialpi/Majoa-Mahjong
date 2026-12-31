@@ -1,10 +1,7 @@
 // Su Android Fabric una vista con `overflow: 'hidden'` e senza `borderWidth` ha `NaN` nei `BorderInsets` e ritaglia i figli:
 // la carta girata di Memory restava bianca (corretto in 023814d). Ogni stile con `overflow: 'hidden'` deve quindi dire
 // anche `borderWidth` (0 se non serve), e le varianti lo cambiano solo se serve un bordo.
-// Tipi minimi: il progetto non ha quelli di Node
-type Entry = { name: string; isDirectory(): boolean };
-const fs: { readFileSync(file: string, encoding: string): string; readdirSync(dir: string, options: { withFileTypes: true }): Entry[] } = jest.requireActual('fs');
-const path: { join(...parts: string[]): string } = jest.requireActual('path');
+import { read, sources } from './__fixtures__/sources';
 
 /** Toglie i commenti, così un `overflow: 'hidden'` citato in un commento non conta. */
 const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1');
@@ -72,17 +69,9 @@ describe('missingBorderWidth', () => {
   });
 });
 
-function sources(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return sources(full);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
-  });
-}
-
 describe('il codice dell\'app', () => {
   test('ogni stile con overflow hidden ha un borderWidth esplicito', () => {
-    const offenders = sources('src').flatMap((file) => missingBorderWidth(fs.readFileSync(file, 'utf8')).map((line) => `${file}:${line}`));
+    const offenders = sources('src').flatMap((file) => missingBorderWidth(read(file)).map((line) => `${file}:${line}`));
     expect(offenders).toEqual([]);
   });
 });

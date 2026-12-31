@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import type { Progress } from '../domain/progress';
 import type { PuzzleDifficulty } from '../domain/puzzles';
@@ -98,7 +99,7 @@ export function SlidingScreen({ difficulty, store, progress, onProgress, onExit,
               accessibilityState={{ selected: hinted !== null && (cell === hinted.from || cell === hinted.to) }}
               testID={`sliding-cell-${cell}`}
             >
-              {piece === blank ? null : <Text style={styles.number}>{piece + 1}</Text>}
+              {piece === blank ? null : <Text fixed style={styles.number}>{piece + 1}</Text>}
             </Pressable>
           ))}
         </View>

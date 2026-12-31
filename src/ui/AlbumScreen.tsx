@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
 import { ALBUM_CARDS, ALBUM_IDS, ownedCards, type AlbumId } from '../domain/album';
 import type { IslandInfo, Progress } from '../domain/progress';
 import { levelPalette } from '../infrastructure/content/legacyThemes';

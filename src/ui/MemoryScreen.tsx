@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import { MEMORY_HINT_MS, MEMORY_LAYOUTS, MEMORY_MISMATCH_MS, canRefundMemory, createMemory, flipCard, hintMemory, isFaceUp, isMemoryWon, memoryPairs, memoryStars, settle, type MemoryState } from '../domain/memoryPuzzle';
 import type { Progress } from '../domain/progress';
@@ -118,7 +119,7 @@ export function MemoryScreen({ difficulty, store, progress, onProgress, onExit, 
                     accessibilityState={{ selected: up }}
                     testID={`memory-card-${i}`}
                   >
-                    {up ? <MiniTile slot={game.cards[i]} svgs={svgs ?? []} palette={palette} width={cardW - 2 * FACE_PAD} height={cardH - 2 * FACE_PAD} flat /> : <Text style={styles.cardBack}>?</Text>}
+                    {up ? <MiniTile slot={game.cards[i]} svgs={svgs ?? []} palette={palette} width={cardW - 2 * FACE_PAD} height={cardH - 2 * FACE_PAD} flat /> : <Text fixed style={styles.cardBack}>?</Text>}
                   </Pressable>
                 </Cardboard>
               );

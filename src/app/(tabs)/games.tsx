@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import type { PuzzleDifficulty, PuzzleId } from '../../domain/puzzles';
 import { useTranslation } from '../../infrastructure/i18n';
 import { GamesScreen } from '../../ui/GamesScreen';

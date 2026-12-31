@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import {
   DIFFERENCES_ERROR_MS,
@@ -139,7 +140,7 @@ export function DifferencesScreen({ difficulty, store, progress, onProgress, onE
           )}
         </View>
         {difference?.kind === 'badge' ? (
-          <Text style={styles.badge} testID={`differences-badge-${k}`}>
+          <Text fixed style={styles.badge} testID={`differences-badge-${k}`}>
             {difference.badge}
           </Text>
         ) : null}

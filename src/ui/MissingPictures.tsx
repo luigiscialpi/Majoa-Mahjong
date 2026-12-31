@@ -1,5 +1,6 @@
 import { Canvas, DashPathEffect, Group, ImageSVG, RoundedRect, rect as clipRect, type SkSVG } from '@shopify/react-native-skia';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import type { MissingQuestion } from '../domain/missingPiece';
 import { drawingLayout, optionLayout } from './missingGeometry';
 import { fontFamilies } from './theme/typography';
@@ -28,7 +29,7 @@ export function MissingDrawing({ svg, width, question }: MissingDrawingProps) {
       </Canvas>
       {/* Il «?» è un testo di React Native sopra il canvas: niente font da caricare in Skia */}
       <View style={[styles.mark, { left: hole.x, top: hole.y, width: hole.size, height: hole.size }]} pointerEvents="none">
-        <Text style={[styles.markText, { fontSize, lineHeight: fontSize * 1.2 }]}>?</Text>
+        <Text fixed style={[styles.markText, { fontSize, lineHeight: fontSize * 1.2 }]}>?</Text>
       </View>
     </View>
   );

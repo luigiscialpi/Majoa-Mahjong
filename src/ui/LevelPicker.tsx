@@ -1,7 +1,19 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  BackHandler,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ImageSourcePropType,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
 import type { Profile } from '../domain/profile';
 import { islandStars, levelProgress, type IslandInfo, type Progress } from '../domain/progress';
 import { campaignLevelById, campaignLevelsFor, trisLevelIds } from '../infrastructure/content/campaignLevels';
@@ -210,7 +222,7 @@ function IslandMedallion({ number }: { number: number }) {
     <View style={styles.medallion} pointerEvents="none">
       <Image source={MAP_ASSETS.locket} style={styles.medallionImg} resizeMode="contain" />
       <View style={styles.medallionInner}>
-        <Text style={styles.medallionNumber}>{number}</Text>
+        <Text fixed style={styles.medallionNumber}>{number}</Text>
       </View>
     </View>
   );
@@ -474,7 +486,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                       {/* Spunta verde per isola completata */}
                       {completed ? (
                         <View style={styles.doneBadge}>
-                          <Text style={styles.doneText}>✓</Text>
+                          <Text fixed style={styles.doneText}>✓</Text>
                         </View>
                       ) : null}
 

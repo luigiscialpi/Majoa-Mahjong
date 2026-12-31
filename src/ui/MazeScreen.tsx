@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Text } from './AppText';
 import type { SaveStore } from '../application/saveStore';
 import { MAZE_HINT_MS, MAZE_WIN_DELAY_MS, canRefundMaze, createMaze, directionTarget, hintMaze, isMazeWon, mazeGoal, mazeStars, stepMaze, type MazeDirection, type MazeState } from '../domain/mazePuzzle';
 import type { Progress } from '../domain/progress';
@@ -123,7 +124,7 @@ export function MazeScreen({ difficulty, store, progress, onProgress, onExit, se
                           testID={`maze-cell-${k}`}
                         >
                           {WALL_SIDES.map((side) => (walls[side] ? <View key={side} pointerEvents="none" style={[styles.wall, wallStyles[side]]} testID={`maze-wall-${k}-${side}`} /> : null))}
-                          {here ? <MiniTile slot={game.design} svgs={svgs ?? []} palette={palette} width={playerSize(cell)} height={playerSize(cell)} flat /> : k === goal ? <Text style={styles.goal}>⭐</Text> : null}
+                          {here ? <MiniTile slot={game.design} svgs={svgs ?? []} palette={palette} width={playerSize(cell)} height={playerSize(cell)} flat /> : k === goal ? <Text fixed style={styles.goal}>⭐</Text> : null}
                           {hintOn && hinted.includes(k) ? <View pointerEvents="none" style={styles.hint} testID={`maze-hint-${k}`} /> : null}
                         </Pressable>
                       );

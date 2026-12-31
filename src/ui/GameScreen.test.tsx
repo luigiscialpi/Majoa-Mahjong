@@ -1362,7 +1362,7 @@ describe('GameScreen: barra ingrandita, testi grandi e tempo cambiati in partita
     expect((bar() as unknown as { face: unknown }).face).toEqual(barFace(spec.cells, width, height, spec.groupSize));
   });
 
-  test.each([[false, 17], [true, 21]])('testi grandi %s: titolo di %i', async (bigUi, size) => {
+  test.each([[false, 17], [true, 20]])('testi grandi %s: titolo di %i', async (bigUi, size) => {
     await mount(1, 'normal', { settings: { ...DEFAULT_SETTINGS, bigUi } });
     expect(StyleSheet.flatten(screen.getByText('Livello 1').props.style).fontSize).toBe(size);
   });

@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { SkSVG } from '@shopify/react-native-skia';
+import { Text } from './AppText';
 import { locale, useTranslation } from '../infrastructure/i18n';
 import type { Palette } from '../infrastructure/content/legacyThemes';
 import { AppIcon } from './AppIcon';

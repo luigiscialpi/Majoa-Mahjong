@@ -1,7 +1,8 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '../ui/AppText';
 import { GameScreen } from '../ui/GameScreen';
 import { parsePlayParams } from '../ui/playParams';
 import { useSaves } from '../ui/SaveProvider';
