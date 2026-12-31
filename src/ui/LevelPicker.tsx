@@ -14,6 +14,7 @@ import {
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './AppText';
+import { Marquee } from './Marquee';
 import type { Profile } from '../domain/profile';
 import { islandStars, levelProgress, type IslandInfo, type Progress } from '../domain/progress';
 import { campaignLevelById, campaignLevelsFor, trisLevelIds } from '../infrastructure/content/campaignLevels';
@@ -229,13 +230,13 @@ function IslandMedallion({ number }: { number: number }) {
 }
 
 /** Nastro a pergamena con il nome dell'isola. */
-function IslandRibbon({ label, locked, tris }: { label: string; locked?: boolean; tris?: boolean }) {
+function IslandRibbon({ label, locked, tris, active }: { label: string; locked?: boolean; tris?: boolean; active: boolean }) {
   return (
     <View style={[styles.ribbonWrap, locked ? styles.ribbonLockedWrap : null]}>
       <Image source={MAP_ASSETS.ribbon} style={[styles.ribbonImg, tris ? styles.ribbonTrisImg : null]} resizeMode="contain" />
-      <Text style={[styles.ribbonText, locked ? styles.ribbonTextLocked : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+      <Marquee style={[styles.ribbonText, locked ? styles.ribbonTextLocked : null]} containerStyle={styles.ribbonTextBox} align="center" active={active}>
         {label}
-      </Text>
+      </Marquee>
     </View>
   );
 }
@@ -339,6 +340,8 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
             ) : null
           }
           title={isMapView ? 'Majoa Mahjong' : selectedName}
+          scrollTitle={!isMapView}
+          active={isFocused}
           subtitle={isMapView ? t('islandMap') : t('chooseLevel')}
           right={
             <View style={tabHeaderStyles.badge} accessibilityLabel={`${totalStars}`}>
@@ -491,7 +494,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                       ) : null}
 
                       {/* Nastro a pergamena con il nome dell'isola */}
-                      <IslandRibbon label={name} locked={!item.open} />
+                      <IslandRibbon label={name} locked={!item.open} active={isFocused} />
 
                       {/* Stelle o requisito di sblocco */}
                       <View style={styles.statPill}>
@@ -530,7 +533,7 @@ export function LevelPicker({ progress, islands, onPlay, top, isFocused = true, 
                         resizeMode="contain"
                       />
                     </View>
-                    <IslandRibbon label={t('trisLabel')} tris />
+                    <IslandRibbon label={t('trisLabel')} tris active={isFocused} />
                     <View style={styles.statPill}>
                       <Text style={styles.statText}>{`${prova ? t('testModeShort') : t('trisRoomNote')} · ${trisStars} / ${trisLevelIds.length * 3} ★`}</Text>
                     </View>
@@ -683,13 +686,12 @@ const styles = StyleSheet.create({
   ribbonLockedWrap: { opacity: 0.92 },
   ribbonImg: { position: 'absolute', width: 214, height: 57 },
   ribbonTrisImg: { width: 224, height: 60 },
+  // Il margine che il nastro lascia alle code sta sul riquadro, così il testo scorre solo nella parte piana
+  ribbonTextBox: { alignSelf: 'stretch', marginHorizontal: 38, paddingBottom: 2 },
   ribbonText: {
     fontFamily: fontFamilies.title,
     fontSize: 15,
     color: colors.btnInk,
-    paddingHorizontal: 38,
-    paddingBottom: 2,
-    textAlign: 'center',
   },
   ribbonTextLocked: { color: '#53452c' },
   statPill: {

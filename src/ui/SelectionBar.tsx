@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import type { SkSVG } from '@shopify/react-native-skia';
-import { Text } from './AppText';
+import { Marquee } from './Marquee';
 import { locale, useTranslation } from '../infrastructure/i18n';
 import type { Palette } from '../infrastructure/content/legacyThemes';
 import { AppIcon } from './AppIcon';
@@ -54,9 +54,9 @@ export function SelectionBar({ view, recent, groupSize, svgs, palette, highContr
       </View>
       {/* Con le caselle grandi nome e ultimi abbinamenti stanno sotto, o il nome non avrebbe più posto */}
       <View style={styles.info}>
-      <Text style={[styles.name, highContrast ? { color: HC_UI.ink } : null]} numberOfLines={1} testID="selection-bar-name">
+      <Marquee style={[styles.name, highContrast ? { color: HC_UI.ink } : null]} containerStyle={styles.nameBox} staticLines={1} testID="selection-bar-name">
         {name}
-      </Text>
+      </Marquee>
       <View style={styles.recent} testID="selection-bar-recent">
         {recent.slice(-BAR_RECENT).map((design, i) => (
           <MiniTile key={i} slot={design} svgs={svgs} palette={palette} width={MINI_RECENT.w} height={MINI_RECENT.h} />
@@ -97,7 +97,8 @@ const styles = StyleSheet.create({
   info: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'center', gap: 10, minHeight: MINI_RECENT.h },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)' },
   status: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1, minWidth: 0, fontFamily: fontFamilies.bodyBold, fontSize: 15, color: colors.ink },
+  nameBox: { flex: 1, minWidth: 0 },
+  name: { fontFamily: fontFamilies.bodyBold, fontSize: 15, color: colors.ink },
   recent: { flexDirection: 'row', gap: 4 },
   check: { width: 9, height: 16, marginTop: -3, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderColor: STATUS_OK, transform: [{ rotate: '45deg' }] },
   cross: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },

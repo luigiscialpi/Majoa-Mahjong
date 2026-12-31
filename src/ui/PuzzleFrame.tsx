@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './AppText';
+import { Marquee } from './Marquee';
 import { useBigUi } from './SettingsProvider';
 import { PUZZLE_HINTS } from '../domain/puzzles';
 import { useTranslation } from '../infrastructure/i18n';
@@ -57,7 +58,9 @@ export function PuzzleFrame({ prefix, title, session, info, infoTestID, hintsUse
         <Pressable onPress={() => void session.exit()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('backToGames')} testID={`${prefix}-back`}>
           <Text style={styles.backText}>‹</Text>
         </Pressable>
-        <Text style={styles.title} accessibilityRole="header">{title}</Text>
+        <Marquee style={styles.title} containerStyle={styles.titleBox} accessibilityRole="header">
+          {title}
+        </Marquee>
         <Text style={styles.coins} testID={`${prefix}-coins`}>{`✨ ${session.coins}`}</Text>
       </View>
       <View style={styles.infoRow}>
@@ -111,7 +114,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   backBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   backText: { fontSize: 28, color: colors.ink, marginTop: -2 },
-  title: { flex: 1, fontFamily: fontFamilies.title, fontSize: 22, color: colors.ink },
+  titleBox: { flex: 1, minWidth: 0 },
+  title: { fontFamily: fontFamilies.title, fontSize: 22, color: colors.ink },
   coins: { fontFamily: fontFamilies.bodyBold, fontSize: 16, color: colors.ink },
   infoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 8 },
   info: { fontFamily: fontFamilies.bodyBold, fontSize: 16, color: colors.ink },

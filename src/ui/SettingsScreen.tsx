@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './AppText';
+import { Marquee } from './Marquee';
 import { MASCOT_IDS, type Mascot } from '../domain/mascot';
 import { PROFILES, type Profile } from '../domain/profile';
 import { BG_PALETTES, TILE_PALETTES, type BgPalette, type TilePalette } from '../domain/settings';
@@ -28,6 +29,8 @@ const LANG_OPTIONS: readonly { id: Language; label: string }[] = [
 export type SettingsScreenProps = {
   /** Torna indietro: assente quando le impostazioni sono una scheda della barra in basso. */
   onBack?: () => void;
+  /** Falso quando la scheda non è in vista: i nomi lunghi scorrono da capo quando ci si torna. */
+  isFocused?: boolean;
 };
 
 /**
@@ -35,7 +38,7 @@ export type SettingsScreenProps = {
  * Fedele all'originale HTML (righe 3416-3496: buildSettings).
  * Include: Mascotte (76 px), Difficoltà, Aspetto, Suoni e vibrazione, Aiuti di gioco, Comfort e accessibilità, Spiegazioni, Lingua, Ripristino.
  */
-export function SettingsScreen({ onBack }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, isFocused = true }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
   const bottomPad = useTabBarPadding();
   const { t, lang, setLang } = useTranslation();
@@ -143,6 +146,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                   selected={settings.mascot === id}
                   onSelect={() => handleSelectMascot(id)}
                   name={t(`mc_${id}` as any)}
+                  active={isFocused}
                 />
               ))}
             </ScrollView>
@@ -412,10 +416,9 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
   );
 }
 
-function MascotItem({ id, selected, onSelect, name }: { id: Mascot; selected: boolean; onSelect: () => void; name: string }) {
+function MascotItem({ id, selected, onSelect, name, active }: { id: Mascot; selected: boolean; onSelect: () => void; name: string; active: boolean }) {
   const uri = useMascotUri(id);
 
-  const big = useBigUi();
   return (
     <Pressable
       onPress={onSelect}
@@ -436,9 +439,9 @@ function MascotItem({ id, selected, onSelect, name }: { id: Mascot; selected: bo
           <View style={styles.noneCircle} />
         )}
       </View>
-      <Text style={[styles.mascotName, selected ? styles.mascotNameOn : null]} numberOfLines={big ? 2 : 1}>
+      <Marquee style={[styles.mascotName, selected ? styles.mascotNameOn : null]} containerStyle={styles.mascotNameBox} align="center" active={active}>
         {name}
-      </Text>
+      </Marquee>
     </Pressable>
   );
 }
@@ -563,6 +566,7 @@ const styles = StyleSheet.create({
     color: '#8b7355',
     fontFamily: fontFamilies.title,
   },
+  mascotNameBox: { alignSelf: 'stretch' },
   mascotName: {
     color: colors.inkSoft,
     fontSize: 12,
