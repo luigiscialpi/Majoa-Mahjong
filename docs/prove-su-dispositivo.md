@@ -302,7 +302,7 @@ Atteso: nessuna seconda barra in basso e nessuna partita doppia. Automatizzabile
 
 ### P30. Impostazioni in partita
 Da fare: rifare sul telefono dopo le correzioni alle voci segnalate. I test coprono quali valori arrivano a tavola, barra, finestre e servizio audio, non cosa si vede o si sente. Le voci si cambiano anche a partita avviata, da ⚙️.
-1. «Testi e pulsanti più grandi», meglio su uno schermo da 360 dp: crescono i testi di tutte le schermate, i pulsanti e la barra in basso («Impostazioni» deve leggersi intera). Aprire una spiegazione, la finestra di vittoria e un rompicapo: se non ci stanno si scorre e i pulsanti restano raggiungibili. In «Collega le coppie» e Labirinto trascinare in verticale: la pagina non deve muoversi al posto del gioco. Guardare trofeo e stelle della vittoria (non tagliati) e le mascotte (nome su due righe).
+1. «Testi e pulsanti più grandi», meglio su uno schermo da 360 dp: crescono i testi di tutte le schermate, i pulsanti e la barra in basso («Impostazioni» deve leggersi intera). Aprire una spiegazione, la finestra di vittoria e un rompicapo: se non ci stanno si scorre e i pulsanti restano raggiungibili. In «Collega le coppie» e Labirinto trascinare in verticale: la pagina non deve muoversi al posto del gioco. Guardare trofeo e stelle della vittoria (non tagliati) e le mascotte.
 2. «Senza pressione del tempo»: il cronometro sparisce subito, senza il chip «Comoda»; a vittoria non c'è la riga del tempo.
 3. «Barra delle tessere selezionate»: le caselle devono essere almeno grandi come le tessere del tavolo (livello 5 su 384 × 832 dp: circa 75 dp contro 60). Al livello 1 sono quasi uguali (92 contro 91). Guardare quanto rimpicciolisce il tavolo.
 4. «Segnali senza colore (daltonismo)»: in partita il tavolo diventa blu scuro, il bordo delle tessere blu e le bloccate hanno strisce diagonali; la tessera toccata ha un contorno bianco. Con uno sfondo o un bordo scelto in «Aspetto», quei colori restano sopra la tavolozza.
@@ -311,6 +311,16 @@ Da fare: rifare sul telefono dopo le correzioni alle voci segnalate. I test copr
 7. Lingua: scegli EN, chiudi l'app del tutto e riaprila: resta EN.
 8. Aiuto automatico acceso: in partita, fermo per 2 minuti, si evidenzia una coppia. Da guardare: se si resta 2 minuti in ⚙️, si sente comunque il suono dell'aiuto?
 Atteso: ogni voce ha l'effetto descritto senza riavviare l'app. Automatizzabile: in parte (i `testID` `switch-*`, `volume-*`, `lang-btn-*`; suono e vibrazione no).
+
+### P31. Testi che scorrono
+Da fare. I test coprono quanto e per quante volte si muove il testo, non come si vede.
+1. Impostazioni → Mascotte: i due «Siamese» scorrono fino in fondo, tornano e dopo tre passaggi si fermano; cambiando scheda e tornando ricominciano. Un tocco sul nome sceglie la mascotte.
+2. Mappa, lingua FR: nell'isola «Niveaux de départ» il titolo scorre; anche il suo nastro, con i testi grandi. «Majoa Mahjong» resta fermo.
+3. Rompicapi, testi grandi: «Sudoku degli animali» e «Trova le differenze» restano su una riga e scorrono.
+4. In partita con la barra delle selezionate: tocca due tessere diverse dai nomi lunghi, il nome scorre e il tavolo non si sposta.
+5. Con «riduci animazioni» di sistema: niente si muove; i nomi vanno su due righe, quello delle tessere resta su una con i puntini.
+6. Controllare che nessun testo appaia tagliato a metà altezza o fuori posto al primo disegno.
+Atteso: si muove solo ciò che non ci sta. Automatizzabile: no.
 
 ## Prove future
 Le prove degli altri rompicapi si aggiungono con le loro patch.

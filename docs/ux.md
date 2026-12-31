@@ -38,6 +38,7 @@ Frasi brevi nella lingua selezionata, con il verbo dell'azione sul pulsante. Le 
 | `messageFor()` | `src/ui/messages.ts` | Avvisi localizzati della partita |
 | `formatTime()`, `starsText()`, `aidText()`, `PROFILE_KEYS` | `src/ui/format.ts` | Tempo, stelle, aiuti e nomi dei profili |
 | `Text` | `src/ui/AppText.tsx` | Il testo di tutta l’app: con «Testi e pulsanti più grandi» aggiunge 3 pt fino a 19 e 2 pt fino a 31; `fixed` per i testi chiusi in caselle o disegni. Un test vieta il `Text` di React Native |
+| `Marquee` | `src/ui/Marquee.tsx` | Nome o titolo su una riga che scorre solo se non ci sta: 30 dp/s, pause di 1,5 s, tre passaggi poi fermo; fermo con «riduci animazioni». Per mascotte, nastri e titolo delle isole, titolo dei rompicapi, nomi delle tessere selezionate; non per frasi, pulsanti, contatori o barra in basso |
 | `Button` | `src/ui/Button.tsx` | Pulsante da almeno 48 dp (56 con i testi grandi), con feedback alla pressione, aspetto spento e stato per i lettori di schermo |
 | `islandName()` | `src/ui/format.ts` | Nomi brevi delle isole nei messaggi |
 | `HomeScreen` | `src/ui/HomeScreen.tsx` | Home: scheda «Continua», conferma di sostituzione, errori di lettura |
