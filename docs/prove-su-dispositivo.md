@@ -302,7 +302,7 @@ Atteso: nessuna seconda barra in basso e nessuna partita doppia. Automatizzabile
 
 ### P30. Impostazioni in partita
 Da fare: rifare sul telefono dopo le correzioni alle voci segnalate. I test coprono quali valori arrivano a tavola, barra, finestre e servizio audio, non cosa si vede o si sente. Le voci si cambiano anche a partita avviata, da ⚙️.
-1. «Testi e pulsanti più grandi»: in partita crescono titolo, sottotitolo, tempo e pulsanti di aiuto; crescono anche le righe delle Impostazioni, le finestre di conferma e del regalo. La barra in basso, le spiegazioni, Giochi e la mappa non cambiano.
+1. «Testi e pulsanti più grandi», meglio su uno schermo da 360 dp: crescono i testi di tutte le schermate, i pulsanti e la barra in basso («Impostazioni» deve leggersi intera). Aprire una spiegazione, la finestra di vittoria e un rompicapo: se non ci stanno si scorre e i pulsanti restano raggiungibili. In «Collega le coppie» e Labirinto trascinare in verticale: la pagina non deve muoversi al posto del gioco. Guardare trofeo e stelle della vittoria (non tagliati) e le mascotte (nome su due righe).
 2. «Senza pressione del tempo»: il cronometro sparisce subito, senza il chip «Comoda»; a vittoria non c'è la riga del tempo.
 3. «Barra delle tessere selezionate»: le caselle devono essere almeno grandi come le tessere del tavolo (livello 5 su 384 × 832 dp: circa 75 dp contro 60). Al livello 1 sono quasi uguali (92 contro 91). Guardare quanto rimpicciolisce il tavolo.
 4. «Segnali senza colore (daltonismo)»: in partita il tavolo diventa blu scuro, il bordo delle tessere blu e le bloccate hanno strisce diagonali; la tessera toccata ha un contorno bianco. Con uno sfondo o un bordo scelto in «Aspetto», quei colori restano sopra la tavolozza.
